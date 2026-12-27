@@ -25,6 +25,8 @@ Live users can send a Telegram location, type latitude, longitude or enter an ex
 
 ## Google Routes
 
+The same request includes English step instructions. The bot looks for named turns and pass-by landmarks that distinguish the options, then falls back to a road, route description or number. A label identifies a cue in the returned instructions, not proof that every other route avoids that place. No Places lookup, extra API request or storage of instructions is involved.
+
 The approved integration covers Compute Routes only. No subscription, billing plan or Cloud project is changed by this app.
 
 1. In your [billing-enabled project](https://developers.google.com/maps/documentation/routes/get-api-key), enable [Routes API](https://console.cloud.google.com/apis/library/routes.googleapis.com). Create a [server credential](https://console.cloud.google.com/apis/credentials) restricted to Routes API. Restrict the source IP where feasible. Review other account usage and configure upstream quotas and billing alerts.

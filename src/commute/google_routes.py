@@ -12,7 +12,54 @@ from commute.usage import Gateway
 
 logger = logging.getLogger(__name__)
 URL = "https://routes.googleapis.com/directions/v2:computeRoutes"
-MASK = "routes.duration,routes.staticDuration,routes.distanceMeters,routes.description,routes.routeLabels,routes.warnings"
+MASK = (
+    "routes.duration,routes.staticDuration,routes.distanceMeters,routes.description,"
+    "routes.routeLabels,routes.warnings,routes.legs.steps.navigationInstruction.instructions"
+)
+
+
+class Instruction(BaseModel):
+    instructions: str = ""
+
+
+class Step(BaseModel):
+    navigationInstruction: Instruction | None = None
+
+
+class Leg(BaseModel):
+    steps: list[Step] = Field(default_factory=list)
+
+
+def cues(legs: list[Leg]) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Use explicit English wayfinding cues only. Never infer a nearby business."""
+    places: dict[str, None] = {}
+    roads: dict[str, None] = {}
+    for leg in legs:
+        for step in leg.steps:
+            if not step.navigationInstruction:
+                continue
+            for line in step.navigationInstruction.instructions.splitlines():
+                landmark = re.search(
+                    r"^(?:pass by|turn (?:left|right) (?:at|after)|at) (?:the )?(.+?)(?= \(| onto | toward |,|$)",
+                    line.strip(),
+                    re.I,
+                )
+                if landmark:
+                    name = landmark[1].strip(" .")
+                    if (
+                        3 <= len(name) <= 42
+                        and (name[0].isupper() or name[0].isdigit())
+                        and name.casefold()
+                        not in {"roundabout", "junction", "traffic light", "intersection", "fork"}
+                    ):
+                        places[name] = None
+                road = re.search(r"\b(?:onto|continue (?:on|to)) (.+?)(?= \(|,|$)", line, re.I)
+                if road:
+                    for part in road[1].split("/"):
+                        name = part.strip(" .")
+                        if 3 <= len(name) <= 42 and name.casefold() != "unnamed road":
+                            roads[name] = None
+    return tuple(places), tuple(roads)
 
 
 def seconds(value: str) -> float:
@@ -28,6 +75,7 @@ class GoogleRoute(BaseModel):
     description: str = ""
     routeLabels: tuple[str, ...] = ()
     warnings: tuple[str, ...] = ()
+    legs: list[Leg] = Field(default_factory=list)
 
     def normalize(self) -> Route:
         duration = seconds(self.duration)
@@ -40,6 +88,7 @@ class GoogleRoute(BaseModel):
             self.description,
             self.routeLabels,
             self.warnings,
+            *cues(self.legs),
         )
 
 
@@ -52,7 +101,7 @@ def waypoint(point: Point) -> dict[str, object]:
 
 
 class GoogleRoutes:
-    source = "Google Maps | Traffic-aware estimates"
+    source = "Google Maps · Traffic estimates"
 
     def __init__(self, gateway: Gateway, client: httpx.AsyncClient):
         self.gateway = gateway

@@ -1,5 +1,6 @@
 """Provider-independent route selection and private chat commands."""
 
+import re
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from math import ceil
@@ -33,6 +34,8 @@ class Route:
     description: str = ""
     labels: tuple[str, ...] = ()
     warnings: tuple[str, ...] = ()
+    landmarks: tuple[str, ...] = ()
+    roads: tuple[str, ...] = ()
 
 
 class Unavailable(Exception):
@@ -62,33 +65,67 @@ def directions(trip: Trip) -> str:
     return "https://www.google.com/maps/dir/?" + urlencode(params)
 
 
+def route_names(routes: list[Route]) -> list[str]:
+    def key(value: str) -> str:
+        return re.sub(r"[^\w]+", " ", value.casefold()).strip()
+
+    def descriptions(route: Route) -> list[str]:
+        return [s.strip() for s in re.split(r" and | / ", route.description) if s.strip()]
+
+    labels = []
+    for index, route in enumerate(routes):
+        shared = {
+            key(name)
+            for other in routes
+            if other is not route
+            for name in (*other.landmarks, *other.roads, *descriptions(other))
+        }
+        place = next((p for p in route.landmarks if key(p) not in shared), None)
+        road = next(
+            (
+                r
+                for r in (*descriptions(route), *route.roads)
+                if key(r) not in shared and len(r) <= 42
+            ),
+            None,
+        )
+        if place:
+            labels.append(f"Near {place}")
+        elif road:
+            labels.append(f"Via {road}")
+        elif (
+            route.description
+            and len(route.description) <= 46
+            and all(
+                key(other.description) != key(route.description)
+                for other in routes
+                if other is not route
+            )
+        ):
+            labels.append(f"Via {route.description}")
+        else:
+            labels.append(f"Route {index + 1}")
+    return labels
+
+
 def describe(routes: list[Route], start: datetime) -> str:
     if not routes:
         return "No route returned for this trip."
     ranked = sorted(routes, key=lambda r: (r.seconds, r.meters))
     lines = []
-    if len(ranked) == 1:
-        lines.append("Only one route returned.")
-    elif ranked[0].seconds == ranked[1].seconds:
-        lines.append("Shortest ETAs tied. Shorter distance listed first.")
-    elif ceil(ranked[0].seconds / 60) == ceil(ranked[1].seconds / 60):
-        lines.append(
-            "The top two estimates round to the same minute. The first is slightly quicker."
-        )
-    else:
-        lines.append("Recommended first by lowest estimated travel time.")
-    for i, route in enumerate(ranked, 1):
+    for i, (route, name) in enumerate(zip(ranked, route_names(ranked), strict=True)):
         arrival = (start.astimezone(UTC) + timedelta(seconds=route.seconds)).astimezone(
             start.tzinfo
         )
-        name = route.description or f"Route {i}"
-        label = " (default)" if "DEFAULT_ROUTE" in route.labels else ""
-        if "DEFAULT_ROUTE_ALTERNATE" in route.labels:
-            label = " (alternative)"
+        marker = "⭐" if i == 0 else f"{i + 1}."
+        if i and ceil(route.seconds / 60) == ceil(ranked[0].seconds / 60):
+            name += " · tied" if route.seconds == ranked[0].seconds else " · <1 min slower"
         eta = arrival.strftime("%H:%M" if arrival.date() == start.date() else "%a %H:%M")
-        line = f"{i}. {name}{label}\n{ceil(route.seconds / 60)} min | {route.meters / 1000:.1f} km | arrive ~{eta}"
-        if route.static_seconds is not None:
-            line += f"\nWithout traffic: {ceil(route.static_seconds / 60)} min"
+        line = f"{marker} {name}\n{ceil(route.seconds / 60)} min · {route.meters / 1000:.1f} km · Arrive ~{eta}"
+        if route.static_seconds is not None and route.seconds - route.static_seconds >= 120:
+            line += (
+                f"\nTraffic +{round((route.seconds - route.static_seconds) / 60)} min vs. baseline"
+            )
         lines.append(line)
     lines.extend(dict.fromkeys(w for r in routes for w in r.warnings))
     return "\n\n".join(lines)
@@ -171,7 +208,8 @@ class RouteCommands:
                 else:
                     user.last_home_check = now
         # Close the transaction before any network request.
-        heading = f"{origin.title()} to {dest} | {trip.mode}\nDepart {(departure or now):%H:%M %Z}"
+        icon = "🛵" if trip.mode == "Two-wheeler" else "🚗"
+        heading = f"{icon} {origin.title()} → {dest.title()} · {(departure or now):%H:%M %Z}"
         link = directions(trip)
         if not self.provider:
             return Reply(
@@ -185,11 +223,11 @@ class RouteCommands:
         except Unavailable as exc:
             return Reply(str(exc), directions=link)
         body = describe(routes, departure or now)
+        result = f"{heading}\n\n{body}\n\n{self.provider.source}"
         if routes and trip.mode == "Two-wheeler":
-            body += "\n\nTwo-wheeler routes are in beta. Sidewalks, pedestrian paths or bicycle paths may be missing."
-        result = f"{heading}\n{self.provider.source}\n\n{body}"
+            result += "\nTwo-wheeler beta · Sidewalks, footpaths or cycle paths may be missing."
         if len(result) > 1900:
             return Reply(
                 "Route details are too long to display safely. Check Google Maps.", directions=link
             )
-        return Reply(result + "\n\nMaps may recalculate directions.", directions=link)
+        return Reply(result, directions=link)

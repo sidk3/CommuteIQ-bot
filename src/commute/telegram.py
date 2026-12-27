@@ -3,6 +3,7 @@
 import asyncio
 import logging
 from functools import partial
+from html import escape
 from time import time
 
 from aiogram import Bot, Dispatcher
@@ -27,11 +28,24 @@ SEND = "telegram.sendMessage"
 logger = logging.getLogger(__name__)
 
 
+def route_html(text: str) -> str:
+    lines = []
+    for line in text.splitlines():
+        safe = escape(line)
+        if line.startswith(("🛵 ", "🚗 ", "⭐ ", "2. ", "3. ", "4. ")):
+            safe = f"<b>{safe}</b>"
+        elif " min · " in line:
+            duration, _, rest = safe.partition(" · ")
+            safe = f"<b>{duration}</b> · {rest}"
+        lines.append(safe)
+    return "\n".join(lines)
+
+
 def keyboard(reply: Reply) -> ReplyKeyboardMarkup | ReplyKeyboardRemove | InlineKeyboardMarkup:
     if reply.directions:
         return InlineKeyboardMarkup(
             inline_keyboard=[
-                [InlineKeyboardButton(text="Open Google Maps directions", url=reply.directions)]
+                [InlineKeyboardButton(text="Open in Google Maps ↗", url=reply.directions)]
             ]
         )
     if reply.location:
@@ -95,7 +109,8 @@ async def process(bot: Bot, dp: Dispatcher, gateway: Gateway, update: Update) ->
                 SEND,
                 lambda: bot.send_message(
                     chat_id,
-                    reply.text,
+                    route_html(reply.text) if reply.directions else reply.text,
+                    parse_mode="HTML" if reply.directions else None,
                     reply_markup=keyboard(reply),
                     link_preview_options=LinkPreviewOptions(is_disabled=True),
                 ),

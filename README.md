@@ -6,7 +6,7 @@ CommuteIQ supports resumable Telegram onboarding and on-demand route comparisons
 
 ## Route checks
 
-After onboarding, send a command in your private chat.
+After onboarding, send a command in your private chat. The star marks the lowest ETA, with distance breaking exact ties. Each option shows a distinguishing landmark or road when Google supplies one. Extra traffic time appears only when the estimate exceeds the no-traffic duration by at least two minutes.
 
 | Command | Trip |
 |---|---|

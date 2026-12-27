@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from commute.config import ROUTES, Limits, Settings
 from commute.database import Attempt
-from commute.google_routes import URL, GoogleRoutes
+from commute.google_routes import URL, GoogleRoute, GoogleRoutes
 from commute.onboarding import Onboarding
 from commute.places import LocalGeocoder
 from commute.routing import (
@@ -28,7 +28,7 @@ from commute.routing import (
     departure_today,
     describe,
 )
-from commute.telegram import dispatcher, keyboard, simulated_update
+from commute.telegram import dispatcher, keyboard, route_html, simulated_update
 from commute.usage import Blocked, Gateway
 
 TRIP = Trip((10, 20), (30, 40), "Two-wheeler")
@@ -65,6 +65,10 @@ async def test_adapter(engine: AsyncEngine) -> None:
         assert req.method == "POST" and str(req.url) == URL
         assert req.headers["X-Goog-Api-Key"] == "fixture"
         assert "routes.duration" in req.headers["X-Goog-FieldMask"]
+        assert (
+            "routes.legs.steps.navigationInstruction.instructions"
+            in req.headers["X-Goog-FieldMask"]
+        )
         data = json.loads(req.content)
         assert data["languageCode"] == "en"
         assert data["origin"]["location"]["latLng"] == {"latitude": 10, "longitude": 20}
@@ -102,7 +106,7 @@ async def test_adapter(engine: AsyncEngine) -> None:
         assert routes[0].static_seconds == 900
         result = describe(routes, datetime(2026, 1, 1, 8, 0, tzinfo=UTC))
         assert result.index("Second") < result.index("First")
-        for expected in ["Caution", "alternative", "08:16", "21 min", "Without traffic: 15 min"]:
+        for expected in ["Caution", "⭐ Via Second", "08:16", "21 min", "Traffic +5 min"]:
             assert expected in result
         await api.get_routes(
             Trip(TRIP.origin, TRIP.destination, "Car", datetime.now(UTC) + timedelta(hours=1))
@@ -119,8 +123,59 @@ async def test_adapter(engine: AsyncEngine) -> None:
 
 def test_rounded_eta_explanation() -> None:
     result = describe([Route(1015, 4800), Route(984, 5900)], datetime.now(UTC))
-    assert "same minute" in result
+    assert "<1 min slower" in result
     assert result.index("5.9 km") < result.index("4.8 km")
+
+
+def test_shared_landmarks_and_duplicate_summaries() -> None:
+    def route(instruction: str) -> Route:
+        return GoogleRoute.model_validate(
+            {
+                "duration": "985s",
+                "staticDuration": "980s",
+                "distanceMeters": 4800,
+                "description": "Shared Rd",
+                "legs": [
+                    {
+                        "steps": [
+                            {
+                                "navigationInstruction": {
+                                    "instructions": "Pass by the Shared Bank (on the left)"
+                                }
+                            },
+                            {"navigationInstruction": {"instructions": instruction}},
+                            {},
+                        ]
+                    }
+                ],
+            }
+        ).normalize()
+
+    text = describe(
+        [
+            route("Turn left after Lake Hotel & Spa (on the right)"),
+            route("Turn right onto Garden Rd/Shared Rd"),
+        ],
+        datetime.now(UTC),
+    )
+    assert "⭐ Near Lake Hotel & Spa" in text
+    assert "2. Via Garden Rd" in text
+    assert "Shared" not in text and "baseline" not in text
+    assert len(text.splitlines()) == 5
+    html = route_html(text)
+    assert "<b>⭐ Near Lake Hotel &amp; Spa</b>" in html
+    assert "<b>17 min</b>" in html
+    assert "&lt;script&gt;" in route_html("⭐ Near <script>")
+
+
+def test_landmark_fallback() -> None:
+    routes = [
+        Route(1200, 5000, description="Lake Rd", landmarks=("Shared Mall",)),
+        Route(1300, 5500, description="Lake Rd and East Hwy", landmarks=("Shared Mall",)),
+    ]
+    text = describe(routes, datetime.now(UTC))
+    assert "Via Lake Rd" in text and "Via East Hwy" in text
+    assert "Shared Mall" not in text
 
 
 @pytest.mark.parametrize("code", [403, 429, 500, 200, 0])
@@ -188,7 +243,7 @@ def test_empty_tie_single_dst() -> None:
         departure_today(start, "02:30")
     assert "No route" in describe([], start)
     assert "03:30" in describe([Route(3600, 100)], start)
-    assert "Only one" in describe([Route(10, 1)], start)
+    assert "⭐ Route 1" in describe([Route(10, 1)], start)
     assert "tied" in describe([Route(10, 2), Route(10, 1)], start)
 
 
