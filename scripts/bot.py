@@ -1,20 +1,32 @@
 import argparse
 import asyncio
 import logging
+from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from secrets import token_hex
 from time import time_ns
 
 import httpx
 from aiogram import Bot
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
+from commute.briefings import Briefings
 from commute.config import Settings
 from commute.database import database
 from commute.google_routes import GoogleRoutes
 from commute.onboarding import Onboarding, Reply
 from commute.places import LocalGeocoder
 from commute.routing import RouteCommands, RoutingProvider, SampleRoutes
-from commute.telegram import POLL, SEND, dispatcher, poll, simulated_update
+from commute.telegram import (
+    POLL,
+    SEND,
+    dispatcher,
+    poll,
+    send_reply,
+    simulated_update,
+    sync_commands,
+)
 from commute.usage import Gateway
 
 
@@ -43,13 +55,34 @@ async def run(live: bool) -> None:
                 provider = SampleRoutes()
             elif settings.google_routes_key.get_secret_value().strip():
                 provider = GoogleRoutes(gateway, client)
-            dp = dispatcher(
-                Onboarding(engine, LocalGeocoder(book)),
-                RouteCommands(engine, provider, settings.route_cooldown_seconds if live else 0),
-            )
+            flow = Onboarding(engine, LocalGeocoder(book))
+            routes = RouteCommands(engine, provider, settings.route_cooldown_seconds if live else 0)
             if live:
-                await poll(bot, dp, gateway)
+                briefings = Briefings(engine, routes, partial(send_reply, bot, gateway))
+                dp = dispatcher(flow, routes, briefings)
+                try:
+                    await sync_commands(bot, gateway)
+                    logging.getLogger("commute").info('{"event":"menu_verified"}')
+                except Exception as exc:
+                    logging.warning('{"event":"menu_sync_failed","type":"%s"}', type(exc).__name__)
+                scheduler = AsyncIOScheduler(timezone=UTC)
+                scheduler.add_job(
+                    briefings.tick,
+                    "interval",
+                    seconds=30,
+                    next_run_time=datetime.now(UTC),
+                    coalesce=True,
+                    max_instances=1,
+                    misfire_grace_time=60,
+                )
+                scheduler.start()
+                logging.getLogger("commute").info('{"event":"scheduler_started"}')
+                try:
+                    await poll(bot, dp, gateway)
+                finally:
+                    scheduler.shutdown(wait=False)
             else:
+                dp = dispatcher(flow, routes)
                 print("Offline demo in commute_test. Use sample data only. Type /start or /quit.")
                 while True:
                     text = input("> ")
@@ -69,6 +102,7 @@ if __name__ == "__main__":
     parser.add_argument("--live", action="store_true")
     args = parser.parse_args()
     logging.basicConfig(format="%(message)s", level=logging.WARNING)
+    logging.getLogger("commute").setLevel(logging.INFO)
     try:
         with asyncio.Runner(loop_factory=asyncio.SelectorEventLoop) as runner:
             runner.run(run(args.live))

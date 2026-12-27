@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     limits: dict[str, Limits] = Field(default_factory=dict)
 
     def budget(self, operation: str) -> Limits | None:
+        if operation in ("telegram.getMyCommands", "telegram.setMyCommands"):
+            return self.limits.get(operation, Limits(minute=6, day=50, month=300))
+        if operation == "telegram.answerCallbackQuery":
+            return self.limits.get(operation, self.limits.get("telegram.sendMessage"))
         if operation != ROUTES:
             return self.limits.get(operation)
         if self.offline or not self.google_routes_key.get_secret_value().strip():

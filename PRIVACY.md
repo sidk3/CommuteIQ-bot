@@ -1,5 +1,7 @@
 # Local data handling
 
+Enabled workday briefings automatically submit trip endpoints and planned departure to the configured route provider, then deliver the result to the private Telegram chat. Use /pause to stop automatic checks. Notification buttons verify chat identity and ownership before accessing settings or triggering a request. The notification log stores timing and delivery state without message content.
+
 When you request directions, the Telegram button contains a URL with both endpoints. Anyone with access to the message can read them. Opening that URL sends them to Google. With live Google Routes configured, requesting an estimate also submits coordinates, transport mode and any selected departure to Google. Telegram receives the result. The application does not store Google's route responses or log navigation URLs. Before public distribution, publish applicable terms and a privacy notice and review [Google Maps attribution and storage requirements](https://developers.google.com/maps/documentation/routes/policies).
 
 Keep .env and .local private. The latter contains the database files, server log and local cluster administrator secret. Share only source files and placeholder configuration. Never upload a whole working directory. The application connects with the non-superuser commute role. Development and tests use separate databases with the same local role.

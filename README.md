@@ -2,7 +2,21 @@
 
 Smart Commute Assistant
 
-CommuteIQ supports resumable Telegram onboarding and on-demand route comparisons. No external account is needed for the simulator.
+CommuteIQ supports resumable Telegram onboarding, route comparisons and automatic workday briefings. No external account is needed for the simulator.
+
+## Workday briefings
+
+Type `/` in the bot's private Telegram chat to see command suggestions. After onboarding, briefings start 30 minutes before the two saved departures on your working days. The bot estimates traffic for departure time. Use the buttons to open Maps, refresh traffic, check settings or request a single reminder in 10 minutes. The reminder uses no route request and must fall before departure.
+
+| Command | Effect |
+|---|---|
+| /settings | Show the schedule and current status |
+| /edit morning_lead | Change the office briefing lead time in minutes (1–180) |
+| /edit evening_lead | Change the home briefing lead time in minutes (1–180) |
+| /pause | Suspend automatic messages and keep manual route checks |
+| /resume | Re-enable automatic messages |
+
+The live bot worker and PostgreSQL must be running on an awake, connected computer. The simulator never schedules live deliveries. Holiday suppression is planned for Milestone 5.
 
 ## Route checks
 
@@ -15,7 +29,7 @@ After onboarding, send a command in your private chat. The star marks the lowest
 | /home 18:00 | Leave the office at 18:00 today, if still in the future |
 | /today | Next scheduled departure today on a configured workday |
 
-Car and motorized two-wheeler modes are supported. The simulator labels synthetic routes. Live Telegram gives a Google Maps directions button even without API credentials. For traffic-aware ETAs see [Google Routes setup](API_INTEGRATIONS.md#google-routes). The button opens the trip endpoints. Google Maps may choose a different path or time. Automatic reminders are planned for Milestone 4.
+Car and motorized two-wheeler modes are supported. The simulator labels synthetic routes. Live Telegram gives a Google Maps directions button even without API credentials. For traffic-aware ETAs see [Google Routes setup](API_INTEGRATIONS.md#google-routes). The button opens the trip endpoints. Google Maps may choose a different path or time.
 
 ## Try onboarding
 

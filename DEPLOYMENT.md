@@ -1,6 +1,8 @@
 # Local deployment only
 
-Use the [Windows instructions](README.md) by default. The native instance on 55432 is independent of the existing Windows service on 5432. The launchers use a selector event loop for async psycopg on Windows. Optional [Telegram polling](API_INTEGRATIONS.md) runs separately with one worker per token. No scheduler or webhook is running. Scheduling belongs to Milestone 4 and production deployment to Milestone 10.
+Use the [Windows instructions](README.md) by default. The native instance on 55432 is independent of the existing Windows service on 5432. The launchers use a selector event loop for async psycopg on Windows. Install requirements.lock and apply migration 0004 before running the updated worker.
+
+Run one [live polling worker](API_INTEGRATIONS.md) per token. It owns APScheduler and logs menu_verified and scheduler_started on successful startup. FastAPI and the offline simulator do not own scheduled jobs. After a reboot, restart PostgreSQL and scripts/bot.py --live. No system startup service is installed. A five-minute catch-up window ends at departure if earlier.
 
 ## Optional Docker Compose database
 

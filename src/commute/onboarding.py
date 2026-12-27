@@ -17,6 +17,7 @@ STEPS = ("home", "office", "morning", "evening", "mode", "days", "arrival", "tim
 HELP = (
     "/start - set up or continue\n/settings - view preferences\n"
     "/office - home to office\n/home - office to home\n/today - next commute today\n"
+    "/pause - stop briefings\n/resume - restart briefings\n"
     "Add a future time today, e.g. /home 18:00. Route checks share your endpoints with Google Maps when enabled.\n"
     "/edit field - change a saved preference\n/cancel - cancel an edit\n"
     "/help - show commands"
@@ -29,6 +30,7 @@ class Reply:
     choices: tuple[str, ...] = ()
     location: bool = False
     directions: str | None = None
+    briefing_id: int | None = None
 
 
 PROMPTS = {
@@ -50,6 +52,8 @@ PROMPTS = {
         "Which IANA time zone? For Hyderabad choose Asia/Kolkata.", ("Asia/Kolkata",)
     ),
     "buffer": Reply("How many buffer minutes? Enter 0 to 120."),
+    "morning_lead": Reply("Minutes before leaving home? Enter 1 to 180.", ("15", "30", "45", "60")),
+    "evening_lead": Reply("Minutes before leaving work? Enter 1 to 180.", ("15", "30", "45", "60")),
 }
 
 
@@ -92,6 +96,13 @@ def apply_answer(user: Commuter, pref: Preference, text: str) -> None:
             if not re.fullmatch("[0-9]{1,3}", text) or int(text) > 120:
                 raise ValueError
             pref.buffer_minutes = int(text)
+        case "morning_lead" | "evening_lead":
+            if not re.fullmatch("[0-9]{1,3}", text) or not 1 <= int(text) <= 180:
+                raise ValueError
+            if user.step == "morning_lead":
+                pref.morning_lead = int(text)
+            else:
+                pref.evening_lead = int(text)
         case _:
             raise ValueError
 
@@ -112,11 +123,21 @@ def summary(user: Commuter, pref: Preference) -> Reply:
     def clock(t: time | None) -> str:
         return t.strftime("%H:%M") if t else "Unset"
 
+    def alert(t: time | None, lead: int) -> str:
+        if not t:
+            return "Unset"
+        minutes = t.hour * 60 + t.minute - lead
+        hour, minute = divmod(minutes % 1440, 60)
+        return f"{hour:02d}:{minute:02d}" + (" previous day" if minutes < 0 else "")
+
     days = ", ".join(DAYS[d] for d in pref.days or [])
     return Reply(
         f"Home and office confirmed\nLeave home {clock(pref.morning)} | Leave office {clock(pref.evening)}\n"
         f"{pref.mode} | {days}\nArrival target {clock(pref.arrival)} | Buffer {pref.buffer_minutes} min\n"
-        f"{user.timezone}\nUse /edit followed by one of these fields\n{', '.join(PROMPTS)}"
+        f"{user.timezone}\n\nBriefings {'on' if pref.enabled else 'paused'}\n"
+        f"Office · {alert(pref.morning, pref.morning_lead)} ({pref.morning_lead} min before)\n"
+        f"Home · {alert(pref.evening, pref.evening_lead)} ({pref.evening_lead} min before)\n\n"
+        f"Use /edit followed by one of these fields\n{', '.join(PROMPTS)}"
     )
 
 
@@ -151,6 +172,13 @@ class Onboarding:
                 session.add(pref)
             if command == "/start":
                 return prompt(user)
+            if command in ("/pause", "/resume"):
+                pref.enabled = command == "/resume"
+                return Reply(
+                    "Automatic briefings resumed."
+                    if pref.enabled
+                    else "Briefings paused. Use /resume to restart. Manual routes still work."
+                )
             if command == "/settings":
                 return summary(user, pref) if user.step == "done" or user.editing else prompt(user)
             if command == "/cancel" and user.editing:

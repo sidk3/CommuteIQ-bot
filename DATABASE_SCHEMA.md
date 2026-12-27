@@ -1,5 +1,7 @@
 # Local schema
 
+Revision 0004 adds morning_lead and evening_lead in minutes to commute_preference. Both default to 30. The enabled flag controls automatic delivery. The notification table records the local commute date, UTC due and departure instants, delivery status and sent timestamp. A unique constraint permits one briefing and one optional reminder per user, direction and departure date. The due index supports pending job recovery. No message bodies are stored. Downgrading removes this ledger and both lead times.
+
 Revision 0003 adds two nullable timestamps on commuter for the last office-bound and home-bound route attempts. They prevent repeated checks across restarts. No Google route content is persisted. The existing api_attempt ledger tracks google.computeRoutes.
 
 Revision 0002 adds commuter, location and commute_preference. The unique Telegram ID identifies each commuter. A row lock serializes changes. The pending JSON field holds one candidate during confirmation. Confirmed locations are keyed by commuter and kind. Preference times are local wall times in the saved IANA zone. Working days run from Monday (0) to Sunday (6). The default buffer is 10 minutes. Fields may be empty during setup. Both dependent tables cascade on commuter deletion. Downgrading to 0001 removes all profiles.

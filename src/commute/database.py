@@ -1,4 +1,4 @@
-from datetime import datetime, time
+from datetime import date, datetime, time
 
 from sqlalchemy import (
     BigInteger,
@@ -8,6 +8,7 @@ from sqlalchemy import (
     Index,
     SmallInteger,
     String,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
@@ -67,6 +68,25 @@ class Preference(Base):
     days: Mapped[list[int] | None] = mapped_column(ARRAY(SmallInteger))
     buffer_minutes: Mapped[int] = mapped_column(default=10)
     enabled: Mapped[bool] = mapped_column(default=True)
+    morning_lead: Mapped[int] = mapped_column(server_default="30")
+    evening_lead: Mapped[int] = mapped_column(server_default="30")
+
+
+class Notification(Base):
+    __tablename__ = "notification"
+    __table_args__ = (
+        UniqueConstraint("user_id", "day", "direction", "kind", name="uq_notification_occurrence"),
+        Index("ix_notification_due", "status", "scheduled_for"),
+    )
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("commuter.id", ondelete="CASCADE"))
+    day: Mapped[date]
+    direction: Mapped[str] = mapped_column(String(8))
+    kind: Mapped[str] = mapped_column(String(12))
+    scheduled_for: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    departure: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(16))
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Attempt(Base):

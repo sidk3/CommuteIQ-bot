@@ -25,6 +25,10 @@ Implemented aiogram dispatch, optional metered polling, private chats, confirmed
 
 Google Routes approved for up to 200 attempts per UTC month. Implemented /office, /home, /today, configurable departures, alternative ranking, directions links and persistent cooldowns. Verified revision 0003 and its test database downgrade, mocked HTTP behavior, the 200-request ceiling, private commands and the no-key fallback. Live two-wheeler requests succeeded. Verified three distinct route labels from one office-bound response using landmarks and roads. No automatic traffic polling. Milestone 4 covers scheduling.
 
+## Milestone 4 · Automated briefings
+
+Implemented independent lead times, workday filtering, pause/resume, scheduled traffic estimates, Telegram buttons, persistent reminders and a private command menu. Revision 0004 was tested through rollback and reapplication. Verified concurrent claims, recovery, missed windows, DST, callback ownership and uncertain delivery with simulated updates and PostgreSQL. All 48 tests passed. Live Telegram menu readback and scheduler startup were verified. The first scheduled live delivery has not yet been observed. Next is Milestone 5, holiday and event intelligence.
+
 ## Delivery order and exit checks
 
 | Milestone | Scope | Evidence required |

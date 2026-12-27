@@ -7,8 +7,15 @@ from html import escape
 from time import time
 
 from aiogram import Bot, Dispatcher
-from aiogram.exceptions import TelegramForbiddenError, TelegramNetworkError, TelegramRetryAfter
+from aiogram.exceptions import (
+    TelegramAPIError,
+    TelegramNetworkError,
+    TelegramRetryAfter,
+)
 from aiogram.types import (
+    BotCommand,
+    BotCommandScopeAllPrivateChats,
+    CallbackQuery,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     KeyboardButton,
@@ -19,6 +26,7 @@ from aiogram.types import (
     Update,
 )
 
+from commute.briefings import Briefings
 from commute.onboarding import Onboarding, Reply
 from commute.routing import RouteCommands
 from commute.usage import Blocked, Gateway
@@ -26,6 +34,42 @@ from commute.usage import Blocked, Gateway
 POLL = "telegram.getUpdates"
 SEND = "telegram.sendMessage"
 logger = logging.getLogger(__name__)
+
+COMMANDS = [
+    BotCommand(command=name, description=label)
+    for name, label in (
+        ("home", "Office to home · traffic and directions"),
+        ("office", "Home to office · traffic and directions"),
+        ("today", "Next scheduled commute today"),
+        ("settings", "View preferences and briefing times"),
+        ("pause", "Pause automatic briefings"),
+        ("resume", "Resume automatic briefings"),
+        ("edit", "Change a preference, e.g. /edit morning"),
+        ("cancel", "Cancel a settings change"),
+        ("start", "Set up or continue onboarding"),
+        ("help", "Show commands and examples"),
+    )
+]
+
+
+async def sync_commands(bot: Bot, gateway: Gateway) -> None:
+    scope = BotCommandScopeAllPrivateChats()
+
+    async def matches() -> bool:
+        actual = await gateway.call(
+            "telegram.getMyCommands", lambda: bot.get_my_commands(scope=scope)
+        )
+        # Telegram responses carry aiogram's private bot binding. Compare public fields only.
+        return [(c.command, c.description) for c in actual] == [
+            (c.command, c.description) for c in COMMANDS
+        ]
+
+    if not await matches():
+        await gateway.call(
+            "telegram.setMyCommands", lambda: bot.set_my_commands(COMMANDS, scope=scope)
+        )
+        if not await matches():
+            raise RuntimeError("Telegram command verification failed")
 
 
 def route_html(text: str) -> str:
@@ -51,12 +95,28 @@ def route_html(text: str) -> str:
 
 
 def keyboard(reply: Reply) -> ReplyKeyboardMarkup | ReplyKeyboardRemove | InlineKeyboardMarkup:
-    if reply.directions:
-        return InlineKeyboardMarkup(
-            inline_keyboard=[
+    if reply.directions or reply.briefing_id:
+        actions = []
+        if reply.directions:
+            actions.append(
                 [InlineKeyboardButton(text="Open in Google Maps ↗", url=reply.directions)]
-            ]
-        )
+            )
+        if reply.briefing_id:
+            prefix = f"trip:{reply.briefing_id}:"
+            actions.extend(
+                [
+                    [
+                        InlineKeyboardButton(
+                            text="Refresh traffic", callback_data=prefix + "refresh"
+                        ),
+                        InlineKeyboardButton(
+                            text="Remind in 10 min", callback_data=prefix + "remind"
+                        ),
+                    ],
+                    [InlineKeyboardButton(text="Settings", callback_data=prefix + "settings")],
+                ]
+            )
+        return InlineKeyboardMarkup(inline_keyboard=actions)
     if reply.location:
         rows = [[KeyboardButton(text="Share current location", request_location=True)]]
     elif reply.choices:
@@ -67,7 +127,9 @@ def keyboard(reply: Reply) -> ReplyKeyboardMarkup | ReplyKeyboardRemove | Inline
     return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True, one_time_keyboard=True)
 
 
-def dispatcher(flow: Onboarding, routes: RouteCommands | None = None) -> Dispatcher:
+def dispatcher(
+    flow: Onboarding, routes: RouteCommands | None = None, briefings: Briefings | None = None
+) -> Dispatcher:
     dp = Dispatcher(disable_fsm=True)
 
     @dp.message()
@@ -91,6 +153,20 @@ def dispatcher(flow: Onboarding, routes: RouteCommands | None = None) -> Dispatc
         pin = (message.location.latitude, message.location.longitude) if message.location else None
         return await flow.receive(sender.id, message.message_id, message.text or "", pin)
 
+    @dp.callback_query()
+    async def buttons(query: CallbackQuery) -> Reply | None:
+        if (
+            not briefings
+            or not isinstance(query.message, Message)
+            or query.message.chat.type != "private"
+            or query.message.chat.id != query.from_user.id
+        ):
+            return None
+        parts = (query.data or "").split(":")
+        if len(parts) != 3 or parts[0] != "trip" or not parts[1].isdecimal() or len(parts[1]) > 18:
+            return None
+        return await briefings.action(query.from_user.id, int(parts[1]), parts[2])
+
     return dp
 
 
@@ -109,25 +185,47 @@ def simulated_update(identity: int, sequence: int, text: str) -> Update:
     )
 
 
+async def send_reply(bot: Bot, gateway: Gateway, chat_id: int, reply: Reply) -> None:
+    async def attempt() -> None:
+        await gateway.call(
+            SEND,
+            lambda: bot.send_message(
+                chat_id,
+                route_html(reply.text) if reply.directions else reply.text,
+                parse_mode="HTML" if reply.directions else None,
+                reply_markup=keyboard(reply),
+                link_preview_options=LinkPreviewOptions(is_disabled=True),
+            ),
+        )
+
+    try:
+        await attempt()
+    except TelegramRetryAfter as exc:
+        if exc.retry_after > 30:
+            raise
+        await asyncio.sleep(exc.retry_after)
+        await attempt()
+
+
 async def process(bot: Bot, dp: Dispatcher, gateway: Gateway, update: Update) -> None:
-    reply = await dp.feed_update(bot, update)
-    if isinstance(reply, Reply) and update.message:
-        chat_id = update.message.chat.id
+    if update.callback_query:
+        query = update.callback_query
         try:
             await gateway.call(
-                SEND,
-                lambda: bot.send_message(
-                    chat_id,
-                    route_html(reply.text) if reply.directions else reply.text,
-                    parse_mode="HTML" if reply.directions else None,
-                    reply_markup=keyboard(reply),
-                    link_preview_options=LinkPreviewOptions(is_disabled=True),
-                ),
+                "telegram.answerCallbackQuery", lambda: bot.answer_callback_query(query.id)
             )
-        except TelegramRetryAfter as exc:
-            await asyncio.sleep(exc.retry_after)
-            logger.warning('{"event":"reply_rate_limited"}')
-        except (TelegramForbiddenError, TelegramNetworkError, TimeoutError):
+        except (TelegramAPIError, TimeoutError, Blocked):
+            logger.warning('{"event":"callback_ack_failed"}')
+        chat_id = query.from_user.id
+    elif update.message:
+        chat_id = update.message.chat.id
+    else:
+        return
+    reply = await dp.feed_update(bot, update)
+    if isinstance(reply, Reply):
+        try:
+            await send_reply(bot, gateway, chat_id, reply)
+        except (TelegramAPIError, TimeoutError, Blocked):
             logger.warning('{"event":"reply_unconfirmed"}')
         await asyncio.sleep(1)
 
@@ -139,7 +237,12 @@ async def poll(bot: Bot, dp: Dispatcher, gateway: Gateway) -> None:
         try:
             updates = await gateway.call(
                 POLL,
-                partial(bot.get_updates, offset=offset, timeout=45, allowed_updates=["message"]),
+                partial(
+                    bot.get_updates,
+                    offset=offset,
+                    timeout=45,
+                    allowed_updates=["message", "callback_query"],
+                ),
                 timeout=55,
             )
         except TelegramRetryAfter as exc:
@@ -152,7 +255,10 @@ async def poll(bot: Bot, dp: Dispatcher, gateway: Gateway) -> None:
             continue
         except Blocked:
             logger.warning('{"event":"poll_budget_reached"}')
-            return
+            if gateway.settings.limits.get(POLL) is None:
+                return
+            await asyncio.sleep(60)
+            continue
         delay = 1
         for update in updates:
             await process(bot, dp, gateway, update)

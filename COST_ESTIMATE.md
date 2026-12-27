@@ -29,6 +29,8 @@ Before integrating a paid service, present the need, free alternatives, forecast
 
 ## Implementation status
 
+Milestone 4 schedules up to two route checks per configured workday per user, roughly 44 monthly for 22 workdays. Traffic refreshes share the existing 200-attempt monthly cap. Scheduler ticks query local PostgreSQL only. Ten-minute reminders, slash suggestions and settings do not call Google. No additional service subscription is required.
+
 Milestone 2 meters Telegram polls and sends using per-operation minute/day/month budgets. At 45 seconds per idle poll, a continuously running worker makes roughly 1,920 polls daily or 57,600 per 30 days. Incoming messages can increase this count. Standard polling and replies have no expected service charge. Paid broadcasts remain disabled. The simulator makes zero Telegram requests. Caches for future data providers, billing units and spend reconciliation remain planned. See [provider controls](API_INTEGRATIONS.md).
 
 ## Controls across milestones

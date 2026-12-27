@@ -3,6 +3,7 @@ name = "smart-commute"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+  "apscheduler>=3.11,<4",
   "aiogram>=3.34,<4",
   "httpx>=0.28,<1",
   "fastapi>=0.115,<1", "uvicorn>=0.35,<1", "pydantic>=2,<3",
@@ -28,3 +29,7 @@ select = ["E4","E7","E9","F","I","UP","B"]
 strict = true
 mypy_path = "src"
 files = ["src", "tests", "scripts", "migrations"]
+
+[[tool.mypy.overrides]]
+module = "apscheduler.*"
+ignore_missing_imports = true

@@ -239,22 +239,35 @@ class RouteCommands:
         self.cooldown = cooldown
 
     async def receive(
-        self, identity: int, message_id: int, command: str, argument: str
+        self,
+        identity: int,
+        message_id: int | None,
+        command: str,
+        argument: str,
+        *,
+        scheduled: datetime | None = None,
     ) -> Reply | None:
         async with self.sessions.begin() as session:
             user = await session.scalar(
                 select(Commuter).where(Commuter.telegram_id == identity).with_for_update()
             )
-            if not user or user.step != "done" or not user.timezone:
+            if (
+                not user
+                or (user.step != "done" and not (scheduled and user.editing))
+                or not user.timezone
+            ):
                 return Reply("Finish setup with /start or cancel an edit with /cancel.")
-            if message_id <= user.last_message:
-                return None
-            user.last_message = message_id
+            if message_id is not None:
+                if message_id <= user.last_message:
+                    return None
+                user.last_message = message_id
             pref = await session.get(Preference, user.id)
             if not pref or pref.mode not in ("Car", "Two-wheeler"):
                 return Reply("Traffic estimates currently support Car and Two-wheeler only.")
             now = datetime.now(ZoneInfo(user.timezone))
-            departure = None
+            departure = scheduled.astimezone(now.tzinfo) if scheduled else None
+            if scheduled and not pref.enabled:
+                return None
             if command == "/today":
                 if argument:
                     return Reply("Use /today alone or specify /office HH:MM or /home HH:MM.")

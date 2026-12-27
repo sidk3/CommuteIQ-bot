@@ -1,3 +1,4 @@
+import asyncio
 from pathlib import Path
 from secrets import token_hex
 from unittest.mock import AsyncMock, patch
@@ -13,7 +14,7 @@ from commute.database import Attempt, Commuter, Location
 from commute.onboarding import Onboarding, Reply
 from commute.places import LocalGeocoder, locate
 from commute.telegram import POLL, SEND, dispatcher, keyboard, poll, simulated_update
-from commute.usage import Blocked, Gateway
+from commute.usage import Gateway
 
 BOOK = LocalGeocoder(Path("data/demo_addresses.json"))
 
@@ -149,14 +150,18 @@ async def test_polling_metered_without_network(engine: AsyncEngine, uid: int) ->
     limits = {f"{uid}.{op}": Limits(minute=10, day=10, month=10) for op in [POLL, SEND]}
     gateway = TestGateway(Settings(db_name="commute_test", offline=False, limits=limits), engine)
     dp = dispatcher(Onboarding(engine, BOOK))
-    incoming = AsyncMock(side_effect=[[simulated_update(uid, 1, "/start")], Blocked()])
+    incoming = AsyncMock(
+        side_effect=[[simulated_update(uid, 1, "/start")], asyncio.CancelledError()]
+    )
     outgoing = AsyncMock()
     async with Bot("1:" + token_hex(16)) as bot:
         with (
             patch.object(bot, "get_updates", incoming),
             patch.object(bot, "send_message", outgoing),
+            pytest.raises(asyncio.CancelledError),
         ):
             await poll(bot, dp, gateway)
+        assert "callback_query" in incoming.call_args.kwargs["allowed_updates"]
         assert incoming.call_args.kwargs["offset"] == 2
         outgoing.assert_awaited_once()
         assert outgoing.call_args.args[0] == uid

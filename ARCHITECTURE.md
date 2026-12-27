@@ -1,5 +1,9 @@
 # Smart Commute Assistant architecture
 
+Milestone 4 uses an APScheduler tick every 30 seconds and on live worker startup. It checks the local departure date and the following date for leads crossing midnight. Lead times are subtracted in UTC. A nonexistent local departure is skipped and a repeated departure uses its first occurrence. A paused or incomplete profile is excluded. Edits retain previously confirmed values until saved.
+
+PostgreSQL serializes concurrent preparation with a row lock. Pending work is recoverable for five minutes before departure. The worker commits sending before contacting Telegram, then records sent or unconfirmed. A crash during sending can lose a message. This deliberate trade-off avoids duplicate sends. The scheduler checks workdays only until the holiday integration lands.
+
 Milestone 3 routes private commands through RouteCommands. It checks the saved profile and reserves the direction cooldown under a row lock. After commit, the injected provider fetches alternatives and normalizes them into Route values. Ranking uses duration first and distance only for ties. GoogleRoutes uses the shared database gateway. SampleRoutes is limited to offline development.
 
 Milestone 2 adds a separate bot process. scripts/bot.py injects a local geocoder and PostgreSQL-backed onboarding service into aiogram. The simulator and live worker share dispatcher logic. The live worker alone calls Telegram through the usage gateway. Incoming private messages update state in a transaction before any reply is sent.
