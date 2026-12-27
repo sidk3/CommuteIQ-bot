@@ -1,0 +1,39 @@
+# Smart Commute Assistant implementation plan
+
+## Milestone 0 inspection · 27 December 2026
+
+Inspection complete. Owner approved Milestone 1.
+
+- E:\Telegram Bot was empty including hidden entries. No Git repository, application, dependency manifest, virtual environment, configuration, tests or existing code to preserve.
+- Windows build 26300, PowerShell 7.6.11. The python command resolves to C:\Program Files\Python312\python.exe (3.12.4), with pip 24.2. The Windows launcher also runs Store versions 3.12.4 and 3.11.9 outside the sandbox. Use the explicit non-Store interpreter for a fresh project virtual environment. Prefer a current patched 3.12+ release before deployment.
+- Available to the default interpreter are FastAPI 0.123.5, Uvicorn 0.38.0, Pydantic 2.12.5, httpx 0.28.1, python-dotenv 1.2.1 and tzdata 2024.2. These are ambient installations, not project pins.
+- Missing from that environment are aiogram, pydantic-settings, SQLAlchemy, Alembic, psycopg/asyncpg, APScheduler, pytest, pytest-asyncio, Ruff and mypy. Git 2.45.2 and VS Code are available.
+- Docker CLI 29.6.2 and Compose 5.3.1 respond. Docker Desktop service was stopped and the Linux engine pipe unavailable even outside the sandbox. No containers verified.
+- PostgreSQL 18 service running. Bundled pg_isready reported localhost port 5432 accepting connections. Client 18.1 is under C:\Program Files\PostgreSQL\18\bin, outside PATH. No project database settings or relevant environment variable names detected. No login, role, database contents or permissions checked. Preserve the existing instance.
+
+Verification used directory and Git inspection, version checks, pip list, service discovery and pg_isready. No application tests, lint or type checks apply to this documentation-only milestone.
+
+## Milestone 1 verification · 27 December 2026
+
+Foundation implemented. PostgreSQL 18 runs in a private project cluster on 55432. The existing password-protected server on 5432 was left untouched. Migration 0001 was applied to both databases and reversed and reapplied on commute_test. Both Uvicorn health endpoints responded successfully with offline mode enabled. The test suite covers concurrent reservations, failed calls, missing configuration and database outages. Compose configuration passed validation. Container startup remains untested because the Docker engine was unavailable.
+
+Next is Milestone 2, starting with simulated Telegram updates. No API credentials needed for offline development. A real Telegram token is required only for live testing.
+
+## Delivery order and exit checks
+
+| Milestone | Scope | Evidence required |
+|---|---|---|
+| 1 Foundation | Isolated dependencies, settings, local PostgreSQL via psycopg 3, migrations, FastAPI health, optional Compose, offline defaults and usage controls | Start without provider keys, migrate a disposable database, test readiness and denied outbound calls |
+| 2 Telegram | aiogram 3, resumable onboarding, location confirmation, preferences, start/help/settings | Replay updates, restart halfway, check isolation and validation |
+| 3 Routing | Mock routes, alternatives, ranking, links, gated Google adapter after approval | Mock failures, limits, missing alternatives and accurate ETA labels |
+| 4 Scheduling | APScheduler, morning/evening, working days, pause/resume, delivery log | Restart, missed windows, concurrent duplicate attempts and time zones |
+| 5 Holidays and events | Versioned India/Telangana records, overrides, source links, spatial and temporal filtering | Test observances, closures and absent or stale coverage |
+| 6 History | Permitted observations, weekday/time buckets, variability and stats | Synthetic samples, minimum counts, retention and deletion |
+| 7 Departure advice | Arrival target, buffers, bounded candidates and material-change alerts | Test infeasible targets, exhausted budgets and sparse history |
+| 8 Calendar and weather | Optional OAuth, meeting relevance and forecast adapters | Revocation, missing permissions, outages and fallback |
+| 9 Hardening | Access, export, deletion, secrets, quota, reliability and index review | Full regression and privacy checks |
+| 10 Deployment | Persistent storage, backups, scheduler, polling or webhook, production configuration | Restore drill and end-to-end smoke test |
+
+Review the relevant docs and files before each milestone. Run pytest, Ruff and mypy after code changes, review the diff, document failures and manual setup, and stop on critical failures. Keep live tests opt-in. Update this plan and add README, integration, schema, privacy, deployment and troubleshooting guides as functionality lands.
+
+See [architecture](ARCHITECTURE.md) and [budget](COST_ESTIMATE.md). Approval for foundation work does not authorise paid integrations.

@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_PASSWORD: ${COMMUTE_ADMIN_PASSWORD:?Set a separate local admin password}
+      COMMUTE_DB_PASSWORD: ${COMMUTE_DB_PASSWORD:?Set a local app password}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - commute_pg:/var/lib/postgresql
+      - ./scripts/bootstrap.sql:/docker-entrypoint-initdb.d/commute.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U commute -d commute_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  commute_pg:

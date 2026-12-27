@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# CommuteIQ local settings and private PostgreSQL cluster
+.env.*
+!.env.example
+.local/
+.venv/
+*.py[cod]
+.*_cache/
