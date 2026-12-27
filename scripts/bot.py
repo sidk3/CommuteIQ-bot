@@ -11,6 +11,8 @@ import httpx
 from aiogram import Bot
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
+from commute.access import Access
+from commute.backup import daily_backup
 from commute.briefings import Briefings
 from commute.config import Settings
 from commute.database import database
@@ -58,14 +60,26 @@ async def run(live: bool) -> None:
             flow = Onboarding(engine, LocalGeocoder(book))
             routes = RouteCommands(engine, provider, settings.route_cooldown_seconds if live else 0)
             if live:
-                briefings = Briefings(engine, routes, partial(send_reply, bot, gateway))
-                dp = dispatcher(flow, routes, briefings)
+                access = Access(settings, engine)
+                briefings = Briefings(
+                    engine, routes, partial(send_reply, bot, gateway), access=access
+                )
+                dp = dispatcher(flow, routes, briefings, access)
                 try:
                     await sync_commands(bot, gateway)
+                    await sync_commands(bot, gateway, access.admin)
                     logging.getLogger("commute").info('{"event":"menu_verified"}')
                 except Exception as exc:
                     logging.warning('{"event":"menu_sync_failed","type":"%s"}', type(exc).__name__)
                 scheduler = AsyncIOScheduler(timezone=UTC)
+                scheduler.add_job(
+                    daily_backup,
+                    "interval",
+                    hours=1,
+                    next_run_time=datetime.now(UTC),
+                    coalesce=True,
+                    max_instances=1,
+                )
                 scheduler.add_job(
                     briefings.tick,
                     "interval",

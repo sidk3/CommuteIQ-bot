@@ -1,0 +1,32 @@
+name: commuteiq
+services:
+  db:
+    image: postgres:18-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${COMMUTE_ADMIN_PASSWORD:?Separate database administrator password required}
+      COMMUTE_DB_PASSWORD: ${COMMUTE_DB_PASSWORD:?Application password required}
+    volumes:
+      - database:/var/lib/postgresql
+      - ./scripts/bootstrap.sql:/docker-entrypoint-initdb.d/commute.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -h 127.0.0.1 -U commute -d commute_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  worker:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      COMMUTE_DB_HOST: db
+      COMMUTE_DB_PORT: "5432"
+      COMMUTE_ADMIN_PASSWORD: ""
+    volumes:
+      - backups:/app/.local/backups
+volumes:
+  database:
+  backups:

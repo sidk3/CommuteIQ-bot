@@ -179,7 +179,9 @@ async def test_no_retry_ambiguous_send(engine: AsyncEngine, uid: int, profile: O
 
 async def test_menu_sync(engine: AsyncEngine, uid: int) -> None:
     class TestGateway(Gateway):
-        async def reserve(self, operation: str) -> int:
+        async def reserve(
+            self, operation: str, *, user_id: int | None = None, sku: str | None = None
+        ) -> int:
             op = f"{uid}.{operation}"
             self.settings.limits[op] = Limits(minute=10, day=10, month=10)
             return await super().reserve(op)

@@ -11,7 +11,7 @@ On live startup, the bot checks [private-chat commands](https://core.telegram.or
 The live worker polls for messages and callback queries. A Telegram rate-limit rejection can trigger one metered send retry after the requested delay, up to 30 seconds. Uncertain sends are never repeated automatically. If polling runs out of budget, the worker checks again after a minute.
 
 1. Create a dedicated bot with /newbot in [BotFather](https://core.telegram.org/bots/faq). Use a bot without an active webhook or another poller.
-2. Keep the database settings in the ignored .env. Set COMMUTE_TELEGRAM_TOKEN there using the BotFather token. Never paste the token into chat or commit it.
+2. Keep the database settings in the ignored .env. Set COMMUTE_TELEGRAM_TOKEN there using the BotFather token and COMMUTE_ADMIN_ID to the owner's numeric Telegram ID. The worker requires an explicit owner. Keep both values private.
 3. For live testing only, set the following example limits and offline flag in .env. Keep the database set to commute_dev.
 
 ```dotenv
@@ -40,6 +40,6 @@ The approved integration covers Compute Routes only. No subscription, billing pl
 3. From the README PowerShell environment, run `.venv\Scripts\python scripts/routes.py` for local monthly usage. Add `--live-test` only to spend one metered request on sample Hyderabad points. It never reads the saved commute. Ordinary pytest runs use simulated HTTP responses.
 4. Use /office or /home. Each eligible command issues one [Compute Routes request](https://developers.google.com/maps/documentation/routes/reference/rest/v2/TopLevel/computeRoutes) with TRAFFIC_AWARE, alternative routes enabled and a narrow field mask. Google can return one route, multiple routes or none. Explicit times are converted to UTC. No automatic retries, polling or Google response cache.
 
-With a key and live mode, the default ceilings are 3 attempts per rolling minute, 12 per UTC day and 200 per UTC month across all users in this database. Override minute, day and month by adding a google.computeRoutes entry to COMMUTE_LIMITS alongside the Telegram entries. COMMUTE_ROUTES_MONTHLY_LIMIT can lower the monthly cap to 0–200. The lower monthly setting wins. COMMUTE_ROUTE_COOLDOWN_SECONDS defaults to 120 per user and direction, including failed checks. Replayed messages are suppressed.
+With a key and live mode, each user has 3 attempts per rolling minute, 15 per UTC day and 400 per UTC month by default. Override minute, day and month through google.computeRoutes in COMMUTE_LIMITS. Daily and monthly values are capped at 15 and 400. COMMUTE_ROUTES_MONTHLY_LIMIT can further lower the monthly cap. COMMUTE_ENTERPRISE_LIMIT and COMMUTE_PRO_LIMIT each default to 800 per rolling 31 days across all users of this database. All budgets count failed and reserved requests. The sample CLI uses the owner's allowance. COMMUTE_ROUTE_COOLDOWN_SECONDS defaults to 120 per user and direction.
 
 [Two-wheeler coverage](https://developers.google.com/maps/documentation/routes/coverage-two-wheeled) includes India. The beta warning and returned warnings accompany results. [Directions links](https://developers.google.com/maps/documentation/urls/get-started) use endpoints and travel mode. The link cannot lock Google Maps to a specific returned alternative. See [cost controls](COST_ESTIMATE.md).

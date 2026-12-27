@@ -89,6 +89,11 @@ class Notification(Base):
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class Approved(Base):
+    __tablename__ = "approved"
+    telegram_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+
+
 class Attempt(Base):
     __tablename__ = "api_attempt"
     __table_args__ = (Index("ix_attempt_operation_time", "operation", "started"),)
@@ -98,6 +103,8 @@ class Attempt(Base):
     started: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     outcome: Mapped[str] = mapped_column(String(12))
     latency_ms: Mapped[int | None]
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("commuter.id", ondelete="SET NULL"))
+    sku: Mapped[str | None] = mapped_column(String(16))
 
 
 def database(settings: Settings) -> AsyncEngine:

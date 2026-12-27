@@ -29,6 +29,10 @@ Google Routes approved for up to 200 attempts per UTC month. Implemented /office
 
 Implemented independent lead times, workday filtering, pause/resume, scheduled traffic estimates, Telegram buttons, persistent reminders and a private command menu. Revision 0004 was tested through rollback and reapplication. Verified concurrent claims, recovery, missed windows, DST, callback ownership and uncertain delivery with simulated updates and PostgreSQL. All 48 tests passed. Live Telegram menu readback and scheduler startup were verified. The first scheduled live delivery has not yet been observed. Next is Milestone 5, holiday and event intelligence.
 
+## Milestone 4.5 · Access, budgets and hosting preparation
+
+Implemented owner administration, approval and revocation, /usage, per-user and shared category limits, daily backups and an optional standalone Docker Compose deployment with GitHub updates. Migration 0005 passed rollback and reapplication. Verified local archive restores before and after migration. Live owner and private menus verified. Docker engine unavailable for a full hosted run. No external host, paid subscription or remote data transfer activated. The laptop still needs to be awake until a host is selected and the worker is moved.
+
 ## Delivery order and exit checks
 
 | Milestone | Scope | Evidence required |

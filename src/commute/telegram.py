@@ -15,6 +15,7 @@ from aiogram.exceptions import (
 from aiogram.types import (
     BotCommand,
     BotCommandScopeAllPrivateChats,
+    BotCommandScopeChat,
     CallbackQuery,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
@@ -26,6 +27,7 @@ from aiogram.types import (
     Update,
 )
 
+from commute.access import Access
 from commute.briefings import Briefings
 from commute.onboarding import Onboarding, Reply
 from commute.routing import RouteCommands
@@ -42,6 +44,7 @@ COMMANDS = [
         ("office", "Home to office · traffic and directions"),
         ("today", "Next scheduled commute today"),
         ("settings", "View preferences and briefing times"),
+        ("id", "Show my Telegram ID for access"),
         ("pause", "Pause automatic briefings"),
         ("resume", "Resume automatic briefings"),
         ("edit", "Change a preference, e.g. /edit morning"),
@@ -52,8 +55,17 @@ COMMANDS = [
 ]
 
 
-async def sync_commands(bot: Bot, gateway: Gateway) -> None:
-    scope = BotCommandScopeAllPrivateChats()
+async def sync_commands(bot: Bot, gateway: Gateway, owner: int | None = None) -> None:
+    scope = BotCommandScopeChat(chat_id=owner) if owner else BotCommandScopeAllPrivateChats()
+    commands = COMMANDS.copy()
+    if owner:
+        commands.extend(
+            [
+                BotCommand(command="usage", description="Check user and shared route budgets"),
+                BotCommand(command="approve", description="Grant access with /approve ID"),
+                BotCommand(command="revoke", description="Remove access with /revoke ID"),
+            ]
+        )
 
     async def matches() -> bool:
         actual = await gateway.call(
@@ -61,12 +73,12 @@ async def sync_commands(bot: Bot, gateway: Gateway) -> None:
         )
         # Telegram responses carry aiogram's private bot binding. Compare public fields only.
         return [(c.command, c.description) for c in actual] == [
-            (c.command, c.description) for c in COMMANDS
+            (c.command, c.description) for c in commands
         ]
 
     if not await matches():
         await gateway.call(
-            "telegram.setMyCommands", lambda: bot.set_my_commands(COMMANDS, scope=scope)
+            "telegram.setMyCommands", lambda: bot.set_my_commands(commands, scope=scope)
         )
         if not await matches():
             raise RuntimeError("Telegram command verification failed")
@@ -128,7 +140,10 @@ def keyboard(reply: Reply) -> ReplyKeyboardMarkup | ReplyKeyboardRemove | Inline
 
 
 def dispatcher(
-    flow: Onboarding, routes: RouteCommands | None = None, briefings: Briefings | None = None
+    flow: Onboarding,
+    routes: RouteCommands | None = None,
+    briefings: Briefings | None = None,
+    access: Access | None = None,
 ) -> Dispatcher:
     dp = Dispatcher(disable_fsm=True)
 
@@ -144,6 +159,13 @@ def dispatcher(
         ):
             return None
         parts = (message.text or "").strip().split(maxsplit=1)
+        if access:
+            command = parts[0].partition("@")[0].lower() if parts else ""
+            response = await access.guard(
+                sender.id, command, parts[1].strip() if len(parts) > 1 else ""
+            )
+            if response:
+                return response
         if parts and routes:
             command = parts[0].partition("@")[0].lower()
             if command in ("/home", "/office", "/today"):
@@ -163,6 +185,8 @@ def dispatcher(
         ):
             return None
         parts = (query.data or "").split(":")
+        if access and not await access.allowed(query.from_user.id):
+            return Reply("Access required.")
         if len(parts) != 3 or parts[0] != "trip" or not parts[1].isdecimal() or len(parts[1]) > 18:
             return None
         return await briefings.action(query.from_user.id, int(parts[1]), parts[2])

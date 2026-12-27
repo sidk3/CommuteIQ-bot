@@ -46,7 +46,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             async with asyncio.timeout(5), engine.connect() as conn:
                 revision = await conn.scalar(text("SELECT version_num FROM alembic_version"))
                 await conn.execute(text("SELECT id FROM api_attempt LIMIT 0"))
-                if revision != "0004":
+                if revision != "0005":
                     raise SQLAlchemyError()
         except (SQLAlchemyError, OSError, TimeoutError):
             logger.warning(json.dumps({"event": "database_unready"}))

@@ -171,7 +171,8 @@ class GoogleRoutes:
             ]
 
         try:
-            return await self.gateway.call(ROUTES, send)
+            sku = "enterprise" if mode == "TWO_WHEELER" else "pro"
+            return await self.gateway.call(ROUTES, send, user_id=trip.user_id, sku=sku)
         except (httpx.HTTPError, TimeoutError, ValueError, SQLAlchemyError) as exc:
             logger.warning('{"event":"routes_unavailable","type":"%s"}', type(exc).__name__)
             raise Unavailable("Google Maps estimates unavailable. Try later.") from None

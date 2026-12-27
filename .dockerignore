@@ -1,0 +1,13 @@
+**
+!requirements.lock
+!alembic.ini
+!migrations/
+!migrations/**
+!src/
+!src/commute/
+!src/commute/*.py
+!scripts/
+!scripts/bot.py
+!scripts/routes.py
+**/__pycache__/
+**/*.pyc

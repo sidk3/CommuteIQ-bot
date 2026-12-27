@@ -24,6 +24,7 @@ class Trip:
     destination: Point
     mode: str
     departure: datetime | None = None
+    user_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -296,7 +297,7 @@ class RouteCommands:
                 return Reply("Check your two distinct locations in /settings.")
             dest = "office" if command == "/office" else "home"
             origin = "home" if dest == "office" else "office"
-            trip = Trip(points[origin], points[dest], pref.mode, departure)
+            trip = Trip(points[origin], points[dest], pref.mode, departure, user.id)
             if self.provider is not None:
                 previous = user.last_office_check if dest == "office" else user.last_home_check
                 if previous:

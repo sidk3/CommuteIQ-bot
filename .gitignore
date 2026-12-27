@@ -226,6 +226,8 @@ __marimo__/
 .env.*
 !.env.example
 .local/
+*.dump
+*.dump.partial
 .venv/
 *.py[cod]
 .*_cache/

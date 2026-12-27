@@ -51,7 +51,9 @@ class IsolatedGateway(Gateway):
         super().__init__(config(), engine)
         self.op = "test." + token_hex(8)
 
-    async def reserve(self, operation: str) -> int:
+    async def reserve(
+        self, operation: str, *, user_id: int | None = None, sku: str | None = None
+    ) -> int:
         assert operation == ROUTES
         limit = self.settings.budget(operation)
         if limit is None:
@@ -257,12 +259,23 @@ async def test_failure_no_retry_or_leak(engine: AsyncEngine, code: int) -> None:
 
 async def test_cap(engine: AsyncEngine) -> None:
     gateway = IsolatedGateway(engine)
+    gateway.settings.routes_monthly_limit = 10
     gateway.settings.limits[ROUTES] = Limits(minute=500, day=500, month=500)
     with pytest.raises(ValidationError):
-        Settings(routes_monthly_limit=201)
+        Settings(routes_monthly_limit=401)
     async with engine.begin() as conn:
         await conn.execute(
-            insert(Attempt), [{"operation": gateway.op, "outcome": "failed"} for _ in range(199)]
+            insert(Attempt),
+            [
+                {
+                    "operation": gateway.op,
+                    "outcome": "failed",
+                    "started": datetime.now(UTC).replace(
+                        day=1, hour=0, minute=0, second=0, microsecond=0
+                    ),
+                }
+                for _ in range(9)
+            ],
         )
     send = AsyncMock()
     try:

@@ -4,6 +4,12 @@ Smart Commute Assistant
 
 CommuteIQ supports resumable Telegram onboarding, route comparisons and automatic workday briefings. No external account is needed for the simulator.
 
+## Private access
+
+Live startup requires COMMUTE_ADMIN_ID in the ignored .env. Use the owner's numeric Telegram ID. The owner can view /usage and approve or revoke access. Ask a second user to open the bot, send /id and share their number privately with you. Verify it with them before sending `/approve 123456789` in your own bot chat, substituting their ID. They can then run /start. Use `/revoke 123456789` to disable access and automatic checks. Revocation preserves saved preferences.
+
+Each user gets up to 15 route attempts per UTC day and 400 per UTC month across modes. The bot separately limits two-wheelers and traffic-aware cars to 800 attempts each over 31 days. The [cost estimate](COST_ESTIMATE.md) explains why Google billing can differ.
+
 ## Workday briefings
 
 Type `/` in the bot's private Telegram chat to see command suggestions. After onboarding, briefings start 30 minutes before the two saved departures on your working days. The bot estimates traffic for departure time. Use the buttons to open Maps, refresh traffic, check settings or request a single reminder in 10 minutes. The reminder uses no route request and must fall before departure.

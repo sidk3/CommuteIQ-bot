@@ -21,7 +21,11 @@ Maps figures use the [India price sheet](https://developers.google.com/maps/bill
 
 ## Approval and alternatives
 
-Google Routes was approved for up to 200 attempts per UTC month shared by the local bot. [Two-wheeler requests use Enterprise pricing](https://developers.google.com/maps/documentation/routes/usage-and-billing). With unused allowances, 44–88 requests and even the 200-request ceiling are expected to cost US$0. If the free allowance is already exhausted, 88 calls at the first paid rate would cost about US$0.40 India or US$1.32 global. At 200 calls the corresponding estimates are US$0.90 and US$3 before tax. Other projects sharing billing, separate databases or resetting the ledger can defeat account-wide cost assumptions. No other paid integration has been approved.
+Milestone 4.5 replaces the 200-attempt shared limit with 15 per day and 400 per month per user, and an independent rolling 31-day ceiling of 800 for each category. [Two-wheeler requests use Enterprise pricing](https://developers.google.com/maps/documentation/routes/usage-and-billing). Two users at 44 checks each should incur US$0 with unused allowances. With all free allowances already exhausted, 400 Enterprise and 400 Pro requests would cost approximately US$3 total at India rates or US$10 global before tax in the first paid bands. Google counts billable events across linked projects for each SKU. Local enforcement cannot see other projects, other databases or billing adjustments. The app has no access to the billing account's remaining allowance.
+
+### Optional hosting, not activated
+
+An existing always-on Linux device avoids hosting fees, excluding electricity. [Oracle Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) offers eligible capacity but can reclaim idle instances. [Railway Hobby](https://docs.railway.com/pricing/plans) offers managed deployment at a US$5 monthly minimum including US$5 of usage. For a worker plus PostgreSQL running 730 hours monthly, 0.4–0.8 GB combined average RAM and 0.02–0.05 average vCPU imply around US$5–10 monthly including modest storage and network usage, before taxes. This is an estimate. [Usage limits](https://docs.railway.com/pricing/cost-control) can stop workloads. No paid hosting is approved or enabled.
 
 Live traffic estimates are the main reason to consider Google Routes. Local fixtures support development and self-hosted OSRM can provide baseline routes without live congestion. Shared pins or a local address dataset avoid paid geocoding. Manual arrival targets and local weather fixtures keep Calendar and weather optional.
 
@@ -29,7 +33,7 @@ Before integrating a paid service, present the need, free alternatives, forecast
 
 ## Implementation status
 
-Milestone 4 schedules up to two route checks per configured workday per user, roughly 44 monthly for 22 workdays. Traffic refreshes share the existing 200-attempt monthly cap. Scheduler ticks query local PostgreSQL only. Ten-minute reminders, slash suggestions and settings do not call Google. No additional service subscription is required.
+Milestone 4 schedules up to two route checks per configured workday per user, roughly 44 monthly for 22 workdays. Refreshes share each user's allowance. Scheduler ticks query local PostgreSQL only. Ten-minute reminders, slash suggestions and settings do not call Google.
 
 Milestone 2 meters Telegram polls and sends using per-operation minute/day/month budgets. At 45 seconds per idle poll, a continuously running worker makes roughly 1,920 polls daily or 57,600 per 30 days. Incoming messages can increase this count. Standard polling and replies have no expected service charge. Paid broadcasts remain disabled. The simulator makes zero Telegram requests. Caches for future data providers, billing units and spend reconciliation remain planned. See [provider controls](API_INTEGRATIONS.md).
 

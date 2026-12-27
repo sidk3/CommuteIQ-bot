@@ -144,7 +144,9 @@ async def test_isolation(engine: AsyncEngine, uid: int) -> None:
 async def test_polling_metered_without_network(engine: AsyncEngine, uid: int) -> None:
     # Mock both Telegram calls. Isolate test counters so repeat runs have fresh quotas.
     class TestGateway(Gateway):
-        async def reserve(self, operation: str) -> int:
+        async def reserve(
+            self, operation: str, *, user_id: int | None = None, sku: str | None = None
+        ) -> int:
             return await super().reserve(f"{uid}.{operation}")
 
     limits = {f"{uid}.{op}": Limits(minute=10, day=10, month=10) for op in [POLL, SEND]}

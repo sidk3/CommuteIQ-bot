@@ -10,6 +10,7 @@ from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from commute.access import Access
 from commute.database import Commuter, Notification, Preference
 from commute.onboarding import Reply, summary
 from commute.routing import RouteCommands
@@ -61,11 +62,13 @@ class Briefings:
         routes: RouteCommands,
         send: Sender,
         clock: Callable[[], datetime] = utcnow,
+        access: Access | None = None,
     ):
         self.sessions = async_sessionmaker(engine, expire_on_commit=False)
         self.routes = routes
         self.send = send
         self.clock = clock
+        self.access = access
 
     async def enqueue(self, now: datetime) -> list[int]:
         async with self.sessions.begin() as session:
@@ -79,6 +82,8 @@ class Briefings:
                 )
             )
             for user, pref in profiles:
+                if self.access and not await self.access.allowed(user.telegram_id):
+                    continue
                 if not user.timezone:
                     continue
                 for slot in slots(pref, ZoneInfo(user.timezone), now):
@@ -137,6 +142,8 @@ class Briefings:
         if not pair or not pair[0].timezone:
             return None
         user, pref = pair
+        if self.access and not await self.access.allowed(user.telegram_id):
+            return None
         zone = ZoneInfo(user.timezone)
         if any(
             s.direction == note.direction
