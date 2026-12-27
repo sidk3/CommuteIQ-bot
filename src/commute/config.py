@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, Field, NonNegativeInt, SecretStr
@@ -19,6 +20,8 @@ class Settings(BaseSettings):
     db_port: int = Field(default=55432, gt=0, le=65535)
     db_name: Literal["commute_dev", "commute_test"] = "commute_dev"
     offline: bool = True
+    telegram_token: SecretStr = SecretStr("")
+    address_book: Path = Path(".local/addresses.json")
     limits: dict[str, Limits] = Field(default_factory=dict)
 
     def url(self, *, asynchronous: bool = False) -> URL:

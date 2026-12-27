@@ -1,6 +1,6 @@
 # Local deployment only
 
-Use the [Windows instructions](README.md) by default. The native instance on 55432 is independent of the existing Windows service on 5432. The launcher uses a selector event loop for async psycopg on Windows. No scheduler, polling or webhook is running. Scheduling belongs to Milestone 4 and production deployment to Milestone 10.
+Use the [Windows instructions](README.md) by default. The native instance on 55432 is independent of the existing Windows service on 5432. The launchers use a selector event loop for async psycopg on Windows. Optional [Telegram polling](API_INTEGRATIONS.md) runs separately with one worker per token. No scheduler or webhook is running. Scheduling belongs to Milestone 4 and production deployment to Milestone 10.
 
 ## Optional Docker Compose database
 

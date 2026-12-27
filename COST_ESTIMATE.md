@@ -26,7 +26,7 @@ Before integrating a paid service, present the need, free alternatives, forecast
 
 ## Implementation status
 
-Milestone 1 provides default offline denial, per-operation minute/day/month budgets, atomic reservations, outcomes and latency. No external adapters are installed. Caches, billing units, spend reconciliation and adapter-specific policies remain planned. See [provider controls](API_INTEGRATIONS.md).
+Milestone 2 meters Telegram polls and sends using per-operation minute/day/month budgets. At 45 seconds per idle poll, a continuously running worker makes roughly 1,920 polls daily or 57,600 per 30 days. Incoming messages can increase this count. Standard polling and replies have no expected service charge. Paid broadcasts remain disabled. The simulator makes zero Telegram requests. Caches for future data providers, billing units and spend reconciliation remain planned. See [provider controls](API_INTEGRATIONS.md).
 
 ## Controls across milestones
 

@@ -1,5 +1,7 @@
 # Smart Commute Assistant architecture
 
+Milestone 2 adds a separate bot process. scripts/bot.py injects a local geocoder and PostgreSQL-backed onboarding service into aiogram. The simulator and live worker share dispatcher logic. The live worker alone calls Telegram through the usage gateway. Incoming private messages update state in a transaction before any reply is sent.
+
 Milestone 1 implements the FastAPI entry point, settings, SQLAlchemy database and usage gateway in src/commute. The layout below describes future layers as they become necessary. See [README](README.md) for the current run commands.
 
 Use one Python application and local PostgreSQL. Start with a single scheduler owner. Keep FastAPI for health and administration, aiogram for conversation, and APScheduler for due work. All three invoke the same application services. Inject adapters at startup using Pydantic settings. No cloud hosting, Redis, Celery, PostGIS or AI service is needed initially.

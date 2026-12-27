@@ -60,12 +60,14 @@ class Gateway:
             raise Blocked
         return int(result)
 
-    async def call(self, operation: str, send: Callable[[], Awaitable[T]]) -> T:
+    async def call(
+        self, operation: str, send: Callable[[], Awaitable[T]], *, timeout: float = 10
+    ) -> T:
         attempt = await self.reserve(operation)
         start = monotonic()
         outcome = "failed"
         try:
-            async with asyncio.timeout(10):
+            async with asyncio.timeout(timeout):
                 value = await send()
             outcome = "success"
             return value

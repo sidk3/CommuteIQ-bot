@@ -1,9 +1,26 @@
 # Provider controls
 
-No live adapters are registered. Keep COMMUTE_OFFLINE=true. Offline and unknown operations are rejected before database or network I/O. Future adapters must submit each individual request through app.state.gateway.call, with a stable operation name and an async callable. Raise on failure. Disable implicit retries. The gateway sets a 10-second attempt timeout and rejects work if it cannot reserve quota.
+Keep COMMUTE_OFFLINE=true for local development. Offline and unknown operations are rejected before outbound calls. Submit each provider request through Gateway.call with a stable operation name and an async callable. Raise on failure. Disable implicit retries. The gateway allows 10 seconds by default and 55 seconds for Telegram long polling. It rejects work if it cannot reserve quota.
 
 COMMUTE_LIMITS accepts JSON keyed by provider.operation. A synthetic example is `{"mock.read":{"minute":1,"day":5,"month":30}}`. Each omitted limit is zero. Windows are a rolling minute, UTC day and UTC calendar month. Denied configured operations and accepted attempts are recorded. Offline and unconfigured calls never reach the ledger. Budgets are per operation, so future adapters must partition shared provider quotas conservatively.
 
-No response caches, billing reconciliation or automatic retries are active. Add provider-specific caching only when licensing allows. See [cost controls](COST_ESTIMATE.md).
+## Optional live Telegram setup
 
-For future live Telegram testing create a bot with /newbot via [BotFather](https://core.telegram.org/bots/faq). Keep the token private. Configuration and polling arrive in Milestone 2. Do not add a token yet. Google billing, OAuth and weather are disabled.
+1. Create a dedicated bot with /newbot in [BotFather](https://core.telegram.org/bots/faq). Use a bot without an active webhook or another poller.
+2. Keep the database settings in the ignored .env. Set COMMUTE_TELEGRAM_TOKEN there using the BotFather token. Never paste the token into chat or commit it.
+3. For live testing only, set the following example limits and offline flag in .env. Keep the database set to commute_dev.
+
+```dotenv
+COMMUTE_OFFLINE=false
+COMMUTE_LIMITS={"telegram.getUpdates":{"minute":60,"day":3000,"month":85000},"telegram.sendMessage":{"minute":40,"day":300,"month":3000}}
+```
+
+4. In the same PowerShell environment as the README, run `.venv\Scripts\python scripts/bot.py --live`. Send /start in a private chat. Stop with Ctrl+C and restore COMMUTE_OFFLINE=true after testing. No webhook or public endpoint is required.
+
+[aiogram](https://docs.aiogram.dev/en/latest/dispatcher/dispatcher.html) dispatches incoming messages. [Long polling](https://docs.aiogram.dev/en/latest/api/methods/get_updates.html) waits up to 45 seconds. Network failures back off and rate limits respect retry_after. Polls and sends each consume a separate reservation. A depleted budget stops the worker. Restart after the window resets. Uncertain sends are not automatically repeated. Use /start to retrieve the saved step.
+
+## Local geocoding
+
+Live users can send a Telegram location, type latitude, longitude or enter an exact case-insensitive name from COMMUTE_ADDRESS_BOOK. For public landmarks only, create .local/addresses.json in the format of data/demo_addresses.json. All users can query this shared directory. No remote geocoding is enabled. Missing or invalid data leaves pin and coordinate input available. The demo uses only the synthetic file.
+
+Google billing, OAuth and weather remain disabled. Polls and replies carry private state and are never cached. See [cost controls](COST_ESTIMATE.md).

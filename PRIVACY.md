@@ -2,4 +2,8 @@
 
 Keep .env and .local private. The latter contains the database files, server log and local cluster administrator secret. Share only source files and placeholder configuration. Never upload a whole working directory. The application connects with the non-superuser commute role. Development and tests use separate databases with the same local role.
 
-The application stores operation names, timestamps, outcomes and latency only. Never include identifiers, coordinates, URLs or tokens in operation names. Readiness returns a generic error. The launcher disables HTTP access logging. No user profiles, OAuth credentials or location records exist yet. Automated retention, deletion and export remain future work.
+The usage ledger stores operation names, timestamps, outcomes and latency only. Readiness returns a generic error. The HTTP launcher disables access logging.
+
+Onboarding stores Telegram user IDs, progress, the latest processed onboarding message ID, preferences and precise locations in local PostgreSQL. A pending pin persists until confirmed or rejected, or until an edit is cancelled. Only private chats matching the sender are accepted. Coordinates appear in the private confirmation prompt and are omitted from the settings summary. Telegram receives live chat content. The simulator stays local.
+
+The local landmark directory is shared. Never add private addresses to it. Profiles and coordinates are not application-encrypted. Keep the machine and backups private. Use test data until retention, deletion, export and production security review are complete.

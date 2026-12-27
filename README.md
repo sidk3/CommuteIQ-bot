@@ -2,7 +2,43 @@
 
 Smart Commute Assistant
 
-Milestone 1 provides a local FastAPI service, PostgreSQL migrations and a metered provider boundary. Telegram onboarding begins in Milestone 2. No external account is needed.
+Milestone 2 adds resumable Telegram onboarding to the local FastAPI and PostgreSQL foundation. No external account is needed for the simulator.
+
+## Try onboarding
+
+Start PostgreSQL as described below. When upgrading from Milestone 1, install the updated lockfile and migrate both databases. The console bot runs independently of FastAPI.
+
+```powershell
+$env:PYTHONPATH = "$PWD\src"
+.venv\Scripts\python -m pip install -r requirements.lock
+.venv\Scripts\alembic upgrade head
+$env:COMMUTE_DB_NAME = "commute_test"
+try { .venv\Scripts\alembic upgrade head } finally { Remove-Item Env:COMMUTE_DB_NAME }
+.venv\Scripts\python scripts/bot.py
+```
+
+Enter one line per prompt. The bundled locations are synthetic. Use sample data only.
+
+```text
+/start
+Sample Home
+Yes
+Sample Office
+Yes
+08:30
+18:00
+Car
+Weekdays
+09:30
+Asia/Kolkata
+/settings
+```
+
+Use Skip instead of an arrival time, or enter working days like Mon, Wed, Fri. Type /quit to exit the simulator. Restart it and use /start to resume. The simulator uses one persistent demo profile in commute_test.
+
+After setup, try /edit morning, /edit home or /edit buffer. Use /cancel to abandon an edit. /help lists commands. Modes record preferences only. Routing and scheduled messages are future milestones.
+
+See [optional Telegram setup](API_INTEGRATIONS.md) for live polling.
 
 ## Run in this workspace
 

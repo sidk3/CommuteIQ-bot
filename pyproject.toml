@@ -3,6 +3,7 @@ name = "smart-commute"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+  "aiogram>=3.34,<4",
   "fastapi>=0.115,<1", "uvicorn>=0.35,<1", "pydantic>=2,<3",
   "pydantic-settings>=2,<3", "sqlalchemy[asyncio]>=2,<2.1",
   "psycopg[binary]>=3.2,<4", "alembic>=1.16,<2", "tzdata",

@@ -17,7 +17,11 @@ Verification used directory and Git inspection, version checks, pip list, servic
 
 Foundation implemented. PostgreSQL 18 runs in a private project cluster on 55432. The existing password-protected server on 5432 was left untouched. Migration 0001 was applied to both databases and reversed and reapplied on commute_test. Both Uvicorn health endpoints responded successfully with offline mode enabled. The test suite covers concurrent reservations, failed calls, missing configuration and database outages. Compose configuration passed validation. Container startup remains untested because the Docker engine was unavailable.
 
-Next is Milestone 2, starting with simulated Telegram updates. No API credentials needed for offline development. A real Telegram token is required only for live testing.
+## Milestone 2 · Telegram onboarding
+
+Implemented aiogram dispatch, optional metered polling, private chats, confirmed pins, coordinates and local name lookup, resumable profiles and settings edits. Verified migration 0002 in both databases and rollback in commute_test. Verified process restart during office confirmation, mocked polling and sends, input handling and isolation. No Telegram token was configured, so live delivery remains unverified. General online address search is disabled.
+
+Next is Milestone 3, beginning with routing fixtures. Paid provider integration remains subject to approval.
 
 ## Delivery order and exit checks
 

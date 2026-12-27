@@ -1,5 +1,7 @@
 # Local schema
 
+Revision 0002 adds commuter, location and commute_preference. The unique Telegram ID identifies each commuter. A row lock serializes changes. The pending JSON field holds one candidate during confirmation. Confirmed locations are keyed by commuter and kind. Preference times are local wall times in the saved IANA zone. Working days run from Monday (0) to Sunday (6). The default buffer is 10 minutes. Fields may be empty during setup. Both dependent tables cascade on commuter deletion. Downgrading to 0001 removes all profiles.
+
 Revision 0001 creates api_attempt with a bigint primary key, operation (provider and action), timezone-aware start, outcome and nullable latency in milliseconds. The operation/start index supports budget checks. Alembic tracks the revision in alembic_version.
 
 The gateway serializes reservations for each operation via a transaction-level PostgreSQL advisory lock. Reserved, failed and successful attempts consume quota. Denied rows do not. A process crash may leave a reserved row, which conservatively counts. Do not purge current budget windows.
