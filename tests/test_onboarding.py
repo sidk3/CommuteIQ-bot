@@ -43,10 +43,30 @@ async def uid(engine: AsyncEngine) -> AsyncIterator[int]:
             )
 
 
-@pytest.mark.parametrize("value", ["Unknown", "NaN, 10", "91, 78", "0,-181", "1,2,3", ""])
+@pytest.mark.parametrize(
+    "value",
+    ["Unknown", "NaN, 10", "91, 78", "0,-181", "1,2,3", "", "(1,2", "1,2)", "(91, 0)", "(0, NaN)"],
+)
 async def test_bad_coordinates(value: str) -> None:
     with pytest.raises(ValueError):
         await locate(value, None, BOOK)
+
+
+async def test_parenthesized_coordinates(engine: AsyncEngine, uid: int) -> None:
+    flow = Onboarding(engine, BOOK)
+    await flow.receive(uid, 1, "/start")
+    reply = await flow.receive(uid, 2, " (12.3456789, -45.1234567) ")
+    assert reply and "Confirm home" in reply.text
+    await flow.receive(uid, 3, "Yes")
+    async with engine.connect() as conn:
+        point = (
+            await conn.execute(
+                select(Location.latitude, Location.longitude)
+                .join(Commuter)
+                .where(Commuter.telegram_id == uid, Location.kind == "home")
+            )
+        ).one()
+        assert tuple(point) == (12.3456789, -45.1234567)
 
 
 async def test_invalid_book_fallback(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:

@@ -41,7 +41,10 @@ async def locate(text: str, pin: tuple[float, float] | None, geocoder: Geocoder)
         return Place(name="Shared pin", latitude=pin[0], longitude=pin[1])
     if text and len(text) <= 160:
         if text.count(",") == 1:
-            lat, lon = text.split(",")
+            pair = text.strip()
+            if pair.startswith("(") and pair.endswith(")"):
+                pair = pair[1:-1]
+            lat, lon = pair.split(",")
             try:
                 latitude, longitude = float(lat), float(lon)
             except ValueError:
