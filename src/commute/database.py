@@ -30,6 +30,8 @@ class Commuter(Base):
     editing: Mapped[bool] = mapped_column(default=False)
     pending: Mapped[dict[str, object] | None] = mapped_column(JSONB(none_as_null=True))
     last_message: Mapped[int] = mapped_column(BigInteger, default=0)
+    last_office_check: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_home_check: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

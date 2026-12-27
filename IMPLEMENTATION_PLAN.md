@@ -21,7 +21,9 @@ Foundation implemented. PostgreSQL 18 runs in a private project cluster on 55432
 
 Implemented aiogram dispatch, optional metered polling, private chats, confirmed pins, coordinates and local name lookup, resumable profiles and settings edits. Verified migration 0002 in both databases and rollback in commute_test. Verified process restart during office confirmation, mocked polling and sends, input handling and isolation. No Telegram token was configured, so live delivery remains unverified. General online address search is disabled.
 
-Next is Milestone 3, beginning with routing fixtures. Paid provider integration remains subject to approval.
+## Milestone 3 · On-demand routing
+
+Google Routes approved for up to 200 attempts per UTC month. Implemented /office, /home, /today, configurable departures, alternative ranking, directions links and persistent cooldowns. Verified revision 0003 and its test database downgrade, mocked HTTP behavior, the 200-request ceiling, private commands and the no-key fallback. Google live verification awaits a restricted API key. Run scripts/routes.py --live-test once with live settings. No automatic traffic polling. Milestone 4 covers scheduling.
 
 ## Delivery order and exit checks
 

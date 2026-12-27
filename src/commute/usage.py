@@ -24,7 +24,7 @@ class Gateway:
         self.engine = engine
 
     async def reserve(self, operation: str) -> int:
-        limits = self.settings.limits.get(operation)
+        limits = self.settings.budget(operation)
         if self.settings.offline or not limits:
             raise Blocked
         async with self.engine.begin() as conn:

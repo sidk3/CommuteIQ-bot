@@ -8,6 +8,8 @@ from time import time
 from aiogram import Bot, Dispatcher
 from aiogram.exceptions import TelegramForbiddenError, TelegramNetworkError, TelegramRetryAfter
 from aiogram.types import (
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
     KeyboardButton,
     LinkPreviewOptions,
     Message,
@@ -17,6 +19,7 @@ from aiogram.types import (
 )
 
 from commute.onboarding import Onboarding, Reply
+from commute.routing import RouteCommands
 from commute.usage import Blocked, Gateway
 
 POLL = "telegram.getUpdates"
@@ -24,7 +27,13 @@ SEND = "telegram.sendMessage"
 logger = logging.getLogger(__name__)
 
 
-def keyboard(reply: Reply) -> ReplyKeyboardMarkup | ReplyKeyboardRemove:
+def keyboard(reply: Reply) -> ReplyKeyboardMarkup | ReplyKeyboardRemove | InlineKeyboardMarkup:
+    if reply.directions:
+        return InlineKeyboardMarkup(
+            inline_keyboard=[
+                [InlineKeyboardButton(text="Open Google Maps directions", url=reply.directions)]
+            ]
+        )
     if reply.location:
         rows = [[KeyboardButton(text="Share current location", request_location=True)]]
     elif reply.choices:
@@ -35,7 +44,7 @@ def keyboard(reply: Reply) -> ReplyKeyboardMarkup | ReplyKeyboardRemove:
     return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True, one_time_keyboard=True)
 
 
-def dispatcher(flow: Onboarding) -> Dispatcher:
+def dispatcher(flow: Onboarding, routes: RouteCommands | None = None) -> Dispatcher:
     dp = Dispatcher(disable_fsm=True)
 
     @dp.message()
@@ -49,6 +58,13 @@ def dispatcher(flow: Onboarding) -> Dispatcher:
             or message.business_connection_id
         ):
             return None
+        parts = (message.text or "").strip().split(maxsplit=1)
+        if parts and routes:
+            command = parts[0].partition("@")[0].lower()
+            if command in ("/home", "/office", "/today"):
+                return await routes.receive(
+                    sender.id, message.message_id, command, parts[1] if len(parts) > 1 else ""
+                )
         pin = (message.location.latitude, message.location.longitude) if message.location else None
         return await flow.receive(sender.id, message.message_id, message.text or "", pin)
 

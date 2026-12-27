@@ -5,12 +5,15 @@ from pathlib import Path
 from secrets import token_hex
 from time import time_ns
 
+import httpx
 from aiogram import Bot
 
 from commute.config import Settings
 from commute.database import database
+from commute.google_routes import GoogleRoutes
 from commute.onboarding import Onboarding, Reply
 from commute.places import LocalGeocoder
+from commute.routing import RouteCommands, RoutingProvider, SampleRoutes
 from commute.telegram import POLL, SEND, dispatcher, poll, simulated_update
 from commute.usage import Gateway
 
@@ -33,10 +36,19 @@ async def run(live: bool) -> None:
         book = Path("data/demo_addresses.json")
     engine = database(settings)
     try:
-        dp = dispatcher(Onboarding(engine, LocalGeocoder(book)))
-        async with Bot(secret) as bot:
+        async with Bot(secret) as bot, httpx.AsyncClient(trust_env=False) as client:
+            gateway = Gateway(settings, engine)
+            provider: RoutingProvider | None = None
+            if not live:
+                provider = SampleRoutes()
+            elif settings.google_routes_key.get_secret_value().strip():
+                provider = GoogleRoutes(gateway, client)
+            dp = dispatcher(
+                Onboarding(engine, LocalGeocoder(book)),
+                RouteCommands(engine, provider, settings.route_cooldown_seconds if live else 0),
+            )
             if live:
-                await poll(bot, dp, Gateway(settings, engine))
+                await poll(bot, dp, gateway)
             else:
                 print("Offline demo in commute_test. Use sample data only. Type /start or /quit.")
                 while True:

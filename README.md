@@ -2,11 +2,24 @@
 
 Smart Commute Assistant
 
-Milestone 2 adds resumable Telegram onboarding to the local FastAPI and PostgreSQL foundation. No external account is needed for the simulator.
+CommuteIQ supports resumable Telegram onboarding and on-demand route comparisons. No external account is needed for the simulator.
+
+## Route checks
+
+After onboarding, send a command in your private chat.
+
+| Command | Trip |
+|---|---|
+| /office | Home to office now |
+| /home | Office to home now |
+| /home 18:00 | Leave the office at 18:00 today, if still in the future |
+| /today | Next scheduled departure today on a configured workday |
+
+Car and motorized two-wheeler modes are supported. The simulator labels synthetic routes. Live Telegram gives a Google Maps directions button even without API credentials. For traffic-aware ETAs see [Google Routes setup](API_INTEGRATIONS.md#google-routes). The button opens the trip endpoints. Google Maps may choose a different path or time. Automatic reminders are planned for Milestone 4.
 
 ## Try onboarding
 
-Start PostgreSQL as described below. When upgrading from Milestone 1, install the updated lockfile and migrate both databases. The console bot runs independently of FastAPI.
+Start PostgreSQL as described below. When upgrading, install the updated lockfile and migrate both databases. The console bot runs independently of FastAPI.
 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
@@ -36,7 +49,7 @@ Asia/Kolkata
 
 Use Skip instead of an arrival time, or enter working days like Mon, Wed, Fri. Type /quit to exit the simulator. Restart it and use /start to resume. The simulator uses one persistent demo profile in commute_test.
 
-After setup, try /edit morning, /edit home or /edit buffer. Use /cancel to abandon an edit. /help lists commands. Modes record preferences only. Routing and scheduled messages are future milestones.
+After setup, try /edit morning, /edit home or /edit buffer. Use /cancel to abandon an edit. /help lists commands.
 
 See [optional Telegram setup](API_INTEGRATIONS.md) for live polling.
 

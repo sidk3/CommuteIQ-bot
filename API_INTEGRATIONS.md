@@ -23,4 +23,15 @@ COMMUTE_LIMITS={"telegram.getUpdates":{"minute":60,"day":3000,"month":85000},"te
 
 Live users can send a Telegram location, type latitude, longitude or enter an exact case-insensitive name from COMMUTE_ADDRESS_BOOK. For public landmarks only, create .local/addresses.json in the format of data/demo_addresses.json. All users can query this shared directory. No remote geocoding is enabled. Missing or invalid data leaves pin and coordinate input available. The demo uses only the synthetic file.
 
-Google billing, OAuth and weather remain disabled. Polls and replies carry private state and are never cached. See [cost controls](COST_ESTIMATE.md).
+## Google Routes
+
+The approved integration covers Compute Routes only. No subscription, billing plan or Cloud project is changed by this app.
+
+1. In your [billing-enabled project](https://developers.google.com/maps/documentation/routes/get-api-key), enable [Routes API](https://console.cloud.google.com/apis/library/routes.googleapis.com). Create a [server credential](https://console.cloud.google.com/apis/credentials) restricted to Routes API. Restrict the source IP where feasible. Review other account usage and configure upstream quotas and billing alerts.
+2. Add COMMUTE_GOOGLE_ROUTES_KEY to the ignored .env with the key value. Keep the Telegram configuration intact. Restart the live worker once. Never commit credentials. Missing keys leave directions links available.
+3. From the README PowerShell environment, run `.venv\Scripts\python scripts/routes.py` for local monthly usage. Add `--live-test` only to spend one metered request on sample Hyderabad points. It never reads the saved commute. Ordinary pytest runs use simulated HTTP responses.
+4. Use /office or /home. Each eligible command issues one [Compute Routes request](https://developers.google.com/maps/documentation/routes/reference/rest/v2/TopLevel/computeRoutes) with TRAFFIC_AWARE, alternative routes enabled and a narrow field mask. Google can return one route, multiple routes or none. Explicit times are converted to UTC. No automatic retries, polling or Google response cache.
+
+With a key and live mode, the default ceilings are 3 attempts per rolling minute, 12 per UTC day and 200 per UTC month across all users in this database. Override minute, day and month by adding a google.computeRoutes entry to COMMUTE_LIMITS alongside the Telegram entries. COMMUTE_ROUTES_MONTHLY_LIMIT can lower the monthly cap to 0–200. The lower monthly setting wins. COMMUTE_ROUTE_COOLDOWN_SECONDS defaults to 120 per user and direction, including failed checks. Replayed messages are suppressed.
+
+[Two-wheeler coverage](https://developers.google.com/maps/documentation/routes/coverage-two-wheeled) includes India. The beta warning and returned warnings accompany results. [Directions links](https://developers.google.com/maps/documentation/urls/get-started) use endpoints and travel mode. The link cannot lock Google Maps to a specific returned alternative. See [cost controls](COST_ESTIMATE.md).

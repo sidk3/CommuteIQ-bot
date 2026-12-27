@@ -1,46 +1,21 @@
-from collections.abc import AsyncIterator
 from pathlib import Path
-from secrets import randbits, token_hex
+from secrets import token_hex
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from aiogram import Bot
 from aiogram.types import ReplyKeyboardMarkup, Update
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from commute.config import Limits, Settings
-from commute.database import Attempt, Commuter, Location, database
+from commute.database import Attempt, Commuter, Location
 from commute.onboarding import Onboarding, Reply
 from commute.places import LocalGeocoder, locate
 from commute.telegram import POLL, SEND, dispatcher, keyboard, poll, simulated_update
 from commute.usage import Blocked, Gateway
 
 BOOK = LocalGeocoder(Path("data/demo_addresses.json"))
-
-
-@pytest.fixture
-async def engine() -> AsyncIterator[AsyncEngine]:
-    settings = Settings(db_name="commute_test", offline=True)
-    if not settings.db_password.get_secret_value():
-        pytest.skip("Local PostgreSQL required")
-    db = database(settings)
-    try:
-        yield db
-    finally:
-        await db.dispose()
-
-
-@pytest.fixture
-async def uid(engine: AsyncEngine) -> AsyncIterator[int]:
-    identity = randbits(50) + 1
-    try:
-        yield identity
-    finally:
-        async with engine.begin() as conn:
-            await conn.execute(
-                delete(Commuter).where(Commuter.telegram_id.in_([identity, identity + 1]))
-            )
 
 
 @pytest.mark.parametrize(

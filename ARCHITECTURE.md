@@ -1,5 +1,7 @@
 # Smart Commute Assistant architecture
 
+Milestone 3 routes private commands through RouteCommands. It checks the saved profile and reserves the direction cooldown under a row lock. After commit, the injected provider fetches alternatives and normalizes them into Route values. Ranking uses duration first and distance only for ties. GoogleRoutes uses the shared database gateway. SampleRoutes is limited to offline development.
+
 Milestone 2 adds a separate bot process. scripts/bot.py injects a local geocoder and PostgreSQL-backed onboarding service into aiogram. The simulator and live worker share dispatcher logic. The live worker alone calls Telegram through the usage gateway. Incoming private messages update state in a transaction before any reply is sent.
 
 Milestone 1 implements the FastAPI entry point, settings, SQLAlchemy database and usage gateway in src/commute. The layout below describes future layers as they become necessary. See [README](README.md) for the current run commands.

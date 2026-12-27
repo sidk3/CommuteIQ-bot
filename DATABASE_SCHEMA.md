@@ -1,5 +1,7 @@
 # Local schema
 
+Revision 0003 adds two nullable timestamps on commuter for the last office-bound and home-bound route attempts. They prevent repeated checks across restarts. No Google route content is persisted. The existing api_attempt ledger tracks google.computeRoutes.
+
 Revision 0002 adds commuter, location and commute_preference. The unique Telegram ID identifies each commuter. A row lock serializes changes. The pending JSON field holds one candidate during confirmation. Confirmed locations are keyed by commuter and kind. Preference times are local wall times in the saved IANA zone. Working days run from Monday (0) to Sunday (6). The default buffer is 10 minutes. Fields may be empty during setup. Both dependent tables cascade on commuter deletion. Downgrading to 0001 removes all profiles.
 
 Revision 0001 creates api_attempt with a bigint primary key, operation (provider and action), timezone-aware start, outcome and nullable latency in milliseconds. The operation/start index supports budget checks. Alembic tracks the revision in alembic_version.

@@ -5,6 +5,8 @@ from pydantic import BaseModel, Field, NonNegativeInt, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
+ROUTES = "google.computeRoutes"
+
 
 class Limits(BaseModel):
     minute: NonNegativeInt = 0
@@ -21,8 +23,23 @@ class Settings(BaseSettings):
     db_name: Literal["commute_dev", "commute_test"] = "commute_dev"
     offline: bool = True
     telegram_token: SecretStr = SecretStr("")
+    google_routes_key: SecretStr = SecretStr("")
+    routes_monthly_limit: int = Field(default=200, ge=0, le=200)
+    route_cooldown_seconds: int = Field(default=120, ge=1)
     address_book: Path = Path(".local/addresses.json")
     limits: dict[str, Limits] = Field(default_factory=dict)
+
+    def budget(self, operation: str) -> Limits | None:
+        if operation != ROUTES:
+            return self.limits.get(operation)
+        if self.offline or not self.google_routes_key.get_secret_value().strip():
+            return None
+        requested = self.limits.get(ROUTES, Limits(minute=3, day=12, month=200))
+        return Limits(
+            minute=requested.minute,
+            day=requested.day,
+            month=min(requested.month, self.routes_monthly_limit, 200),
+        )
 
     def url(self, *, asynchronous: bool = False) -> URL:
         return URL.create(

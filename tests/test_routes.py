@@ -1,0 +1,232 @@
+import json
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from secrets import token_hex
+from unittest.mock import AsyncMock, patch
+from urllib.parse import parse_qs, urlparse
+from zoneinfo import ZoneInfo
+
+import httpx
+import pytest
+from aiogram import Bot
+from aiogram.types import InlineKeyboardMarkup
+from pydantic import SecretStr, ValidationError
+from sqlalchemy import delete, insert, select
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from commute.config import ROUTES, Limits, Settings
+from commute.database import Attempt
+from commute.google_routes import URL, GoogleRoutes
+from commute.onboarding import Onboarding
+from commute.places import LocalGeocoder
+from commute.routing import (
+    Route,
+    RouteCommands,
+    SampleRoutes,
+    Trip,
+    Unavailable,
+    departure_today,
+    describe,
+)
+from commute.telegram import dispatcher, keyboard, simulated_update
+from commute.usage import Blocked, Gateway
+
+TRIP = Trip((10, 20), (30, 40), "Two-wheeler")
+
+
+def config() -> Settings:
+    return Settings(
+        db_name="commute_test",
+        offline=False,
+        google_routes_key=SecretStr("fixture"),
+        routes_monthly_limit=200,
+        limits={},
+    )
+
+
+class IsolatedGateway(Gateway):
+    def __init__(self, engine: AsyncEngine):
+        super().__init__(config(), engine)
+        self.op = "test." + token_hex(8)
+
+    async def reserve(self, operation: str) -> int:
+        assert operation == ROUTES
+        limit = self.settings.budget(operation)
+        if limit is None:
+            raise Blocked
+        self.settings.limits[self.op] = limit
+        return await super().reserve(self.op)
+
+
+async def test_adapter(engine: AsyncEngine) -> None:
+    gateway = IsolatedGateway(engine)
+
+    def respond(req: httpx.Request) -> httpx.Response:
+        assert req.method == "POST" and str(req.url) == URL
+        assert req.headers["X-Goog-Api-Key"] == "fixture"
+        assert "routes.duration" in req.headers["X-Goog-FieldMask"]
+        data = json.loads(req.content)
+        assert data["origin"]["location"]["latLng"] == {"latitude": 10, "longitude": 20}
+        assert data["destination"]["location"]["latLng"] == {"latitude": 30, "longitude": 40}
+        assert data["computeAlternativeRoutes"] and data["routingPreference"] == "TRAFFIC_AWARE"
+        if data["travelMode"] == "TWO_WHEELER":
+            assert "departureTime" not in data
+        else:
+            assert data["travelMode"] == "DRIVE" and data["departureTime"].endswith("Z")
+        return httpx.Response(
+            200,
+            json={
+                "routes": [
+                    {
+                        "description": "First",
+                        "routeLabels": ["DEFAULT_ROUTE"],
+                        "distanceMeters": 12345,
+                        "duration": "1200.5s",
+                        "staticDuration": "900s",
+                    },
+                    {
+                        "description": "Second",
+                        "distanceMeters": 14000,
+                        "duration": "960s",
+                        "warnings": ["Caution"],
+                        "routeLabels": ["DEFAULT_ROUTE_ALTERNATE"],
+                    },
+                ]
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        api = GoogleRoutes(gateway, client)
+        routes = await api.get_routes(TRIP)
+        assert routes[0].static_seconds == 900
+        result = describe(routes, datetime(2026, 1, 1, 8, 0, tzinfo=UTC))
+        assert result.index("Second") < result.index("First")
+        for expected in ["Caution", "alternative", "08:16", "21 min", "Without traffic: 15 min"]:
+            assert expected in result
+        await api.get_routes(
+            Trip(TRIP.origin, TRIP.destination, "Car", datetime.now(UTC) + timedelta(hours=1))
+        )
+        with pytest.raises(Unavailable):
+            await api.get_routes(
+                Trip(TRIP.origin, TRIP.destination, "Car", datetime.now(UTC) - timedelta(hours=1))
+            )
+    async with engine.connect() as conn:
+        assert list(
+            await conn.scalars(select(Attempt.outcome).where(Attempt.operation == gateway.op))
+        ) == ["success", "success"]
+
+
+@pytest.mark.parametrize("code", [403, 429, 500, 200, 0])
+async def test_failure_no_retry_or_leak(engine: AsyncEngine, code: int) -> None:
+    gateway = IsolatedGateway(engine)
+    calls = 0
+
+    def fail(req: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        if not code:
+            raise httpx.ReadTimeout("sensitive data")
+        return httpx.Response(
+            code, json={"routes": [{"duration": "sensitive data", "distanceMeters": 1}]}
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(fail)) as client:
+        with pytest.raises(Unavailable) as exc:
+            await GoogleRoutes(gateway, client).get_routes(TRIP)
+        assert "sensitive" not in str(exc.value) and calls == 1
+    async with engine.connect() as conn:
+        assert (
+            await conn.scalar(select(Attempt.outcome).where(Attempt.operation == gateway.op))
+            == "failed"
+        )
+
+
+async def test_cap(engine: AsyncEngine) -> None:
+    gateway = IsolatedGateway(engine)
+    gateway.settings.limits[ROUTES] = Limits(minute=500, day=500, month=500)
+    with pytest.raises(ValidationError):
+        Settings(routes_monthly_limit=201)
+    async with engine.begin() as conn:
+        await conn.execute(
+            insert(Attempt), [{"operation": gateway.op, "outcome": "failed"} for _ in range(199)]
+        )
+    send = AsyncMock()
+    try:
+        await gateway.call(ROUTES, send)
+        with pytest.raises(Blocked):
+            await gateway.call(ROUTES, send)
+        send.assert_awaited_once()
+    finally:
+        async with engine.begin() as conn:
+            await conn.execute(delete(Attempt).where(Attempt.operation == gateway.op))
+
+
+async def test_no_key_or_offline(engine: AsyncEngine) -> None:
+    settings = config()
+    send = AsyncMock()
+    gateway = Gateway(settings, engine)
+    settings.offline = True
+    with pytest.raises(Blocked):
+        await gateway.call(ROUTES, send)
+    settings.offline = False
+    settings.google_routes_key = SecretStr("")
+    with pytest.raises(Blocked):
+        await gateway.call(ROUTES, send)
+    send.assert_not_awaited()
+
+
+def test_empty_tie_single_dst() -> None:
+    start = datetime(2026, 3, 8, 1, 30, tzinfo=ZoneInfo("America/New_York"))
+    with pytest.raises(ValueError):
+        departure_today(start, "02:30")
+    assert "No route" in describe([], start)
+    assert "03:30" in describe([Route(3600, 100)], start)
+    assert "Only one" in describe([Route(10, 1)], start)
+    assert "tied" in describe([Route(10, 2), Route(10, 1)], start)
+
+
+async def test_bot_routes(uid: int, engine: AsyncEngine) -> None:
+    flow = Onboarding(engine, LocalGeocoder(Path("data/demo_addresses.json")))
+    for seq, msg in enumerate(
+        [
+            "/start",
+            "10,20",
+            "Yes",
+            "30,40",
+            "Yes",
+            "08:40",
+            "18:00",
+            "Two-wheeler",
+            "Weekdays",
+            "Skip",
+            "Asia/Kolkata",
+        ],
+        1,
+    ):
+        await flow.receive(uid, seq, msg)
+    sample = SampleRoutes()
+    dp = dispatcher(flow, RouteCommands(engine, sample))
+    async with Bot("1:" + token_hex(16)) as bot:
+        first = await dp.feed_update(bot, simulated_update(uid, 12, "/office"))
+        assert "OFFLINE SAMPLE" in first.text and "beta" in first.text
+        assert isinstance(keyboard(first), InlineKeyboardMarkup)
+        params = parse_qs(urlparse(first.directions).query)
+        assert params["origin"] == ["10.0,20.0"] and params["travelmode"] == ["two-wheeler"]
+        repeat = await dp.feed_update(bot, simulated_update(uid, 12, "/office"))
+        assert repeat is None
+        restart = RouteCommands(engine, sample)
+        again = await restart.receive(uid, 13, "/office", "")
+        assert again and "wait" in again.text
+        other = await restart.receive(uid + 1, 1, "/home", "")
+        assert other and not other.directions
+        reverse = await dp.feed_update(bot, simulated_update(uid, 14, "/home"))
+        assert parse_qs(urlparse(reverse.directions).query)["origin"] == ["30.0,40.0"]
+    missing = await RouteCommands(engine, None).receive(uid, 15, "/home", "")
+    assert missing and missing.directions and "not configured" in missing.text
+    with patch("commute.routing.datetime", wraps=datetime) as clock:
+        clock.now.return_value = datetime(2026, 1, 5, 7, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
+        today = await RouteCommands(engine, None).receive(uid, 16, "/today", "")
+        assert today and today.directions and "10.0%2C20.0" in today.directions
+        clock.now.return_value = datetime(2026, 1, 4, 7, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
+        weekend = await restart.receive(uid, 17, "/today", "")
+        assert weekend and "No usual commute" in weekend.text

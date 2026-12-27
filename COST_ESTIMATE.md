@@ -1,16 +1,17 @@
 # Smart Commute Assistant cost estimate
 
-Planning snapshot, 27 December 2026. **Expected recurring service cost in local development is ₹0 per month.** Assume an existing computer, electricity and internet connection. No hosted database, paid APIs, subscriptions, AI models or automatic upgrades. Native PostgreSQL avoids any dependency on Docker Desktop licensing.
+**Expected recurring service cost in offline development is ₹0 per month.** Assume an existing computer, electricity and internet connection. No hosted database, subscriptions, AI models or automatic upgrades. Live Google Routes is optional and billable above applicable allowances. Native PostgreSQL avoids any dependency on Docker Desktop licensing.
 
 ## Monthly scenarios
 
-Offline development makes zero external API calls. The following optional live scenario assumes one Hyderabad commuter, 22 working days and two briefings per day. Estimates exclude retries, manual refreshes and other users of the same billing account. No service has been enabled.
+Offline development makes zero external API calls. Live Telegram is configured locally. Routes checks are on demand. The following forecast assumes one Hyderabad commuter, 22 working days and two briefings per day. Estimates exclude retries, manual refreshes and other users of the same billing account.
 
 | Service | Example monthly usage | Free limits and potential charges |
 |---|---|---|
 | Local Python, PostgreSQL, scheduler and storage | One machine | ₹0 service fees. The machine must be awake to deliver reminders. |
 | [Telegram Bot API](https://core.telegram.org/bots/faq) | 44 scheduled messages plus interactions and polling | Normal messaging is free. Pace below one message per second per chat and about 30 per second overall. Paid broadcasts cost 0.1 Stars per excess message and stay disabled. |
-| Google Compute Routes Pro, assumed traffic-aware SKU | 44 baseline requests, or 88 with three morning candidates and one evening request per day | Eligible India accounts get 35,000 free monthly, then US$3 per 1,000 in the first paid band. Global schedule gives 5,000, then US$10 per 1,000. |
+| Google Compute Routes Enterprise, motorized two-wheeler | 44 baseline requests, or 88 with three morning candidates and one evening request per day | Eligible India accounts get 7,000 free monthly, then US$4.50 per 1,000 in the first paid band. Global schedule gives 1,000, then US$15 per 1,000. |
+| Google Compute Routes Pro, traffic-aware car | Same volume if using a car instead | Eligible India accounts get 35,000 free monthly, then US$3 per 1,000 in the first paid band. Global schedule gives 5,000, then US$10 per 1,000. |
 | Google Geocoding, optional | Two lookups on signup, zero on unchanged months | India 70,000 free monthly then US$1.50 per 1,000. Global 10,000 then US$5 per 1,000 in the first paid band. |
 | [Google Calendar REST](https://developers.google.com/workspace/calendar/api/guides/quotas) | 22 morning reads plus OAuth as needed | Standard tier at no charge. Published limits of 10,000 requests/minute/project and 600/minute/user/project. Check actual project quotas. No scaled tier. |
 | [Open-Meteo](https://open-meteo.com/en/pricing), optional | Up to 44 simple forecasts | Free non-commercial access up to 600/minute, 5,000/hour and 10,000/day. Review attribution and commercial licensing before wider use. Disable if ineligible. |
@@ -19,6 +20,8 @@ Offline development makes zero external API calls. The following optional live s
 Maps figures use the [India price sheet](https://developers.google.com/maps/billing-and-pricing/pricing-india) and [global price sheet](https://developers.google.com/maps/billing-and-pricing/pricing). Confirm billing eligibility, selected features, account-wide free usage and taxes before activation. Hyderabad alone does not establish India pricing. At 88 Pro calls and two geocodes with unused allowances, estimated charges are US$0. If free caps were already consumed and first paid rates applied, those calls would cost about US$0.27 India or US$0.89 global before taxes. At 100 users × 88 requests, global Pro overage alone would be US$38 per month with the full free allowance available.
 
 ## Approval and alternatives
+
+Google Routes was approved for up to 200 attempts per UTC month shared by the local bot. [Two-wheeler requests use Enterprise pricing](https://developers.google.com/maps/documentation/routes/usage-and-billing). With unused allowances, 44–88 requests and even the 200-request ceiling are expected to cost US$0. If the free allowance is already exhausted, 88 calls at the first paid rate would cost about US$0.40 India or US$1.32 global. At 200 calls the corresponding estimates are US$0.90 and US$3 before tax. Other projects sharing billing, separate databases or resetting the ledger can defeat account-wide cost assumptions. No other paid integration has been approved.
 
 Live traffic estimates are the main reason to consider Google Routes. Local fixtures support development and self-hosted OSRM can provide baseline routes without live congestion. Shared pins or a local address dataset avoid paid geocoding. Manual arrival targets and local weather fixtures keep Calendar and weather optional.
 

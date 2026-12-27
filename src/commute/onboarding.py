@@ -16,6 +16,8 @@ ZONES = available_timezones()
 STEPS = ("home", "office", "morning", "evening", "mode", "days", "arrival", "timezone")
 HELP = (
     "/start - set up or continue\n/settings - view preferences\n"
+    "/office - home to office\n/home - office to home\n/today - next commute today\n"
+    "Add a future time today, e.g. /home 18:00. Route checks share your endpoints with Google Maps when enabled.\n"
     "/edit field - change a saved preference\n/cancel - cancel an edit\n"
     "/help - show commands"
 )
@@ -26,6 +28,7 @@ class Reply:
     text: str
     choices: tuple[str, ...] = ()
     location: bool = False
+    directions: str | None = None
 
 
 PROMPTS = {
