@@ -71,6 +71,10 @@ def describe(routes: list[Route], start: datetime) -> str:
         lines.append("Only one route returned.")
     elif ranked[0].seconds == ranked[1].seconds:
         lines.append("Shortest ETAs tied. Shorter distance listed first.")
+    elif ceil(ranked[0].seconds / 60) == ceil(ranked[1].seconds / 60):
+        lines.append(
+            "The top two estimates round to the same minute. The first is slightly quicker."
+        )
     else:
         lines.append("Recommended first by lowest estimated travel time.")
     for i, route in enumerate(ranked, 1):

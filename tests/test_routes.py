@@ -66,6 +66,7 @@ async def test_adapter(engine: AsyncEngine) -> None:
         assert req.headers["X-Goog-Api-Key"] == "fixture"
         assert "routes.duration" in req.headers["X-Goog-FieldMask"]
         data = json.loads(req.content)
+        assert data["languageCode"] == "en"
         assert data["origin"]["location"]["latLng"] == {"latitude": 10, "longitude": 20}
         assert data["destination"]["location"]["latLng"] == {"latitude": 30, "longitude": 40}
         assert data["computeAlternativeRoutes"] and data["routingPreference"] == "TRAFFIC_AWARE"
@@ -114,6 +115,12 @@ async def test_adapter(engine: AsyncEngine) -> None:
         assert list(
             await conn.scalars(select(Attempt.outcome).where(Attempt.operation == gateway.op))
         ) == ["success", "success"]
+
+
+def test_rounded_eta_explanation() -> None:
+    result = describe([Route(1015, 4800), Route(984, 5900)], datetime.now(UTC))
+    assert "same minute" in result
+    assert result.index("5.9 km") < result.index("4.8 km")
 
 
 @pytest.mark.parametrize("code", [403, 429, 500, 200, 0])

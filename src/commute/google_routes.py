@@ -1,3 +1,4 @@
+import logging
 import re
 from datetime import UTC, datetime
 
@@ -9,6 +10,7 @@ from commute.config import ROUTES
 from commute.routing import Point, Route, Trip, Unavailable
 from commute.usage import Gateway
 
+logger = logging.getLogger(__name__)
 URL = "https://routes.googleapis.com/directions/v2:computeRoutes"
 MASK = "routes.duration,routes.staticDuration,routes.distanceMeters,routes.description,routes.routeLabels,routes.warnings"
 
@@ -64,6 +66,7 @@ class GoogleRoutes:
             "origin": waypoint(trip.origin),
             "destination": waypoint(trip.destination),
             "travelMode": mode,
+            "languageCode": "en",
             "routingPreference": "TRAFFIC_AWARE",
             "computeAlternativeRoutes": True,
         }
@@ -85,6 +88,8 @@ class GoogleRoutes:
                 timeout=8,
                 follow_redirects=False,
             )
+            if response.is_error:
+                logger.warning('{"event":"routes_http_error","status":%d}', response.status_code)
             if response.status_code in (401, 403):
                 raise Unavailable("Google Maps denied access. Check Routes API configuration.")
             if response.status_code == 429:
@@ -96,5 +101,6 @@ class GoogleRoutes:
 
         try:
             return await self.gateway.call(ROUTES, send)
-        except (httpx.HTTPError, TimeoutError, ValueError, SQLAlchemyError):
+        except (httpx.HTTPError, TimeoutError, ValueError, SQLAlchemyError) as exc:
+            logger.warning('{"event":"routes_unavailable","type":"%s"}', type(exc).__name__)
             raise Unavailable("Google Maps estimates unavailable. Try later.") from None
