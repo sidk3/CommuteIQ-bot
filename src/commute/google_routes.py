@@ -7,14 +7,15 @@ from pydantic import BaseModel, Field
 from sqlalchemy.exc import SQLAlchemyError
 
 from commute.config import ROUTES
-from commute.routing import Point, Route, Trip, Unavailable
+from commute.routing import Point, Route, RouteStep, Trip, Unavailable
 from commute.usage import Gateway
 
 logger = logging.getLogger(__name__)
 URL = "https://routes.googleapis.com/directions/v2:computeRoutes"
 MASK = (
     "routes.duration,routes.staticDuration,routes.distanceMeters,routes.description,"
-    "routes.routeLabels,routes.warnings,routes.legs.steps.navigationInstruction.instructions"
+    "routes.routeLabels,routes.warnings,routes.legs.steps.navigationInstruction.instructions,"
+    "routes.legs.steps.distanceMeters"
 )
 
 
@@ -24,10 +25,30 @@ class Instruction(BaseModel):
 
 class Step(BaseModel):
     navigationInstruction: Instruction | None = None
+    distanceMeters: int | None = Field(default=None, ge=0)
 
 
 class Leg(BaseModel):
     steps: list[Step] = Field(default_factory=list)
+
+
+def route_steps(legs: list[Leg]) -> tuple[RouteStep, ...]:
+    steps = []
+    offset: int | None = 0
+    for leg in legs:
+        for step in leg.steps:
+            if step.navigationInstruction:
+                for i, line in enumerate(step.navigationInstruction.instructions.splitlines()):
+                    line = " ".join(line.split())
+                    if line:
+                        # Pass-by cues occur somewhere along the segment, not at its start.
+                        at_start = i == 0 and not line.lower().startswith("pass by")
+                        steps.append(RouteStep(line, offset if at_start else None))
+            if offset is not None and step.distanceMeters is not None:
+                offset += step.distanceMeters
+            else:
+                offset = None
+    return tuple(steps)
 
 
 def cues(legs: list[Leg]) -> tuple[tuple[str, ...], tuple[str, ...]]:
@@ -89,6 +110,7 @@ class GoogleRoute(BaseModel):
             self.routeLabels,
             self.warnings,
             *cues(self.legs),
+            steps=route_steps(self.legs),
         )
 
 

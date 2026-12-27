@@ -22,11 +22,13 @@ from commute.places import LocalGeocoder
 from commute.routing import (
     Route,
     RouteCommands,
+    RouteStep,
     SampleRoutes,
     Trip,
     Unavailable,
     departure_today,
     describe,
+    highlights,
 )
 from commute.telegram import dispatcher, keyboard, route_html, simulated_update
 from commute.usage import Blocked, Gateway
@@ -65,6 +67,7 @@ async def test_adapter(engine: AsyncEngine) -> None:
         assert req.method == "POST" and str(req.url) == URL
         assert req.headers["X-Goog-Api-Key"] == "fixture"
         assert "routes.duration" in req.headers["X-Goog-FieldMask"]
+        assert "routes.legs.steps.distanceMeters" in req.headers["X-Goog-FieldMask"]
         assert (
             "routes.legs.steps.navigationInstruction.instructions"
             in req.headers["X-Goog-FieldMask"]
@@ -160,12 +163,61 @@ def test_shared_landmarks_and_duplicate_summaries() -> None:
     )
     assert "⭐ Near Lake Hotel & Spa" in text
     assert "2. Via Garden Rd" in text
-    assert "Shared" not in text and "baseline" not in text
-    assert len(text.splitlines()) == 5
+    assert "Near Shared" not in text and "baseline" not in text
+    assert "Turn left after Lake Hotel & Spa (on the right)" in text
+    assert "Turn right onto Garden Rd/Shared Rd" in text
     html = route_html(text)
+    assert html.count("<blockquote>") == html.count("</blockquote>") == 2
     assert "<b>⭐ Near Lake Hotel &amp; Spa</b>" in html
     assert "<b>17 min</b>" in html
     assert "&lt;script&gt;" in route_html("⭐ Near <script>")
+
+
+def test_route_guide_distances_and_gaps() -> None:
+    route = GoogleRoute.model_validate(
+        {
+            "duration": "985s",
+            "distanceMeters": 4800,
+            "legs": [
+                {
+                    "steps": [
+                        {"distanceMeters": 200},
+                        {
+                            "distanceMeters": 1100,
+                            "navigationInstruction": {
+                                "instructions": "Turn left onto Park Rd\nPass by Lake Hotel (on the right)"
+                            },
+                        },
+                        {"navigationInstruction": {"instructions": "Turn right onto East Bridge"}},
+                        {
+                            "distanceMeters": 300,
+                            "navigationInstruction": {"instructions": "Turn left after West Mall"},
+                        },
+                    ]
+                }
+            ],
+        }
+    ).normalize()
+    guide = highlights(route, [route], "Via Park Rd")
+    assert guide == [
+        "› 200 m · Turn left onto Park Rd",
+        "› Pass by Lake Hotel (on the right)",
+        "› 1.3 km · Turn right onto East Bridge",
+        "› Turn left after West Mall",
+    ]
+    assert highlights(route, [route], "Via Park Rd", 0) == []
+
+
+def test_guide_keeps_distinguishing_turn_in_order() -> None:
+    common = [RouteStep(f"Turn right onto Road {i}", i * 200) for i in range(10)]
+    key = RouteStep("Turn left at Lake Hotel & Spa", 920)
+    route = Route(900, 2200, steps=(*common[:5], key, *common[5:], key))
+    other = Route(920, 2300, steps=tuple(common))
+    guide = highlights(route, [route, other], "Near Lake Hotel & Spa")
+    assert len(guide) == 4
+    assert sum("Hotel" in s for s in guide) == 1
+    assert "Road 0" in guide[0] and "Road 9" in guide[-1]
+    assert "Hotel &amp; Spa" in route_html("\n".join(guide))
 
 
 def test_landmark_fallback() -> None:
@@ -271,6 +323,8 @@ async def test_bot_routes(uid: int, engine: AsyncEngine) -> None:
     async with Bot("1:" + token_hex(16)) as bot:
         first = await dp.feed_update(bot, simulated_update(uid, 12, "/office"))
         assert "OFFLINE SAMPLE" in first.text and "beta" in first.text
+        assert "distances from start" in first.text
+        assert route_html(first.text).count("<blockquote>") == 2
         assert isinstance(keyboard(first), InlineKeyboardMarkup)
         params = parse_qs(urlparse(first.directions).query)
         assert params["origin"] == ["10.0,20.0"] and params["travelmode"] == ["two-wheeler"]

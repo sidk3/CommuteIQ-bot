@@ -30,14 +30,23 @@ logger = logging.getLogger(__name__)
 
 def route_html(text: str) -> str:
     lines = []
+    guide: list[str] = []
     for line in text.splitlines():
         safe = escape(line)
+        if line.startswith("› "):
+            guide.append(safe)
+            continue
+        if guide:
+            lines.append("<blockquote>" + "\n".join(guide) + "</blockquote>")
+            guide.clear()
         if line.startswith(("🛵 ", "🚗 ", "⭐ ", "2. ", "3. ", "4. ")):
             safe = f"<b>{safe}</b>"
         elif " min · " in line:
             duration, _, rest = safe.partition(" · ")
             safe = f"<b>{duration}</b> · {rest}"
         lines.append(safe)
+    if guide:
+        lines.append("<blockquote>" + "\n".join(guide) + "</blockquote>")
     return "\n".join(lines)
 
 

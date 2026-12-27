@@ -25,6 +25,8 @@ Live users can send a Telegram location, type latitude, longitude or enter an ex
 
 ## Google Routes
 
+Route highlights use the step distances and instructions in the original response. The bot favors distinctive maneuvers and spreads the remaining cues across the trip. It omits distance markers for pass-by landmarks and after missing step lengths. Only selected highlights appear in Telegram. Maps may recalculate the path when opened.
+
 The same request includes English step instructions. The bot looks for named turns and pass-by landmarks that distinguish the options, then falls back to a road, route description or number. A label identifies a cue in the returned instructions, not proof that every other route avoids that place. No Places lookup, extra API request or storage of instructions is involved.
 
 The approved integration covers Compute Routes only. No subscription, billing plan or Cloud project is changed by this app.

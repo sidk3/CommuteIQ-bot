@@ -27,6 +27,12 @@ class Trip:
 
 
 @dataclass(frozen=True)
+class RouteStep:
+    instruction: str
+    from_start: int | None
+
+
+@dataclass(frozen=True)
 class Route:
     seconds: float
     meters: int
@@ -36,6 +42,7 @@ class Route:
     warnings: tuple[str, ...] = ()
     landmarks: tuple[str, ...] = ()
     roads: tuple[str, ...] = ()
+    steps: tuple[RouteStep, ...] = ()
 
 
 class Unavailable(Exception):
@@ -52,7 +59,30 @@ class SampleRoutes:
     source = "OFFLINE SAMPLE - synthetic estimates"
 
     async def get_routes(self, trip: Trip) -> list[Route]:
-        return [Route(1920, 12000, 1500, "Sample A"), Route(1680, 13000, 1560, "Sample B")]
+        return [
+            Route(
+                1920,
+                12000,
+                1500,
+                "Sample A",
+                steps=(
+                    RouteStep("Turn left onto Sample Road", 450),
+                    RouteStep("Pass by Sample Hotel (on the right)", None),
+                    RouteStep("Turn right onto Sample Bridge", 6700),
+                ),
+            ),
+            Route(
+                1680,
+                13000,
+                1560,
+                "Sample B",
+                steps=(
+                    RouteStep("Turn right at Sample Junction", 600),
+                    RouteStep("Continue on Sample Flyover", 3400),
+                    RouteStep("Turn left onto Sample Avenue", 9200),
+                ),
+            ),
+        ]
 
 
 def directions(trip: Trip) -> str:
@@ -108,7 +138,61 @@ def route_names(routes: list[Route]) -> list[str]:
     return labels
 
 
-def describe(routes: list[Route], start: datetime) -> str:
+def highlights(route: Route, routes: list[Route], name: str, limit: int = 4) -> list[str]:
+    """Pick recognizable decision points, then restore their actual travel order."""
+    other_steps = {
+        step.instruction.casefold()
+        for other in routes
+        if other is not route
+        for step in other.steps
+    }
+    focus = name.partition(" ")[2].casefold()
+    candidates: dict[int, tuple[int, RouteStep]] = {}
+    seen = set()
+    for i, step in enumerate(route.steps):
+        text = step.instruction
+        key = text.casefold()
+        if key in seen or len(text) > 88 or "unnamed road" in key:
+            continue
+        if not re.search(
+            r"\b(onto|after|at|pass by|continue on|continue to|toward|exit|merge|roundabout|flyover|bridge|u-turn)\b",
+            key,
+        ):
+            continue
+        seen.add(key)
+        score = 3 * int(key not in other_steps) + 5 * int(bool(focus) and focus in key)
+        score += 2 * int(
+            bool(re.search(r"\b(after|at|pass by|exit|roundabout|flyover|bridge)\b", key))
+        )
+        candidates[i] = (score, step)
+    if not candidates:
+        return []
+    # Start with the distinguishing turn, then favor cues spread across the trip.
+    chosen: list[int] = []
+    while len(chosen) < min(limit, len(candidates)):
+
+        def priority(index: int) -> tuple[float, int]:
+            spacing = min((abs(index - j) for j in chosen), default=0)
+            return candidates[index][0] + min(6, spacing * 1.5), spacing
+
+        chosen.append(max((i for i in candidates if i not in chosen), key=priority))
+    result = []
+    for index in sorted(chosen):
+        cue = candidates[index][1]
+        offset = cue.from_start
+        if offset is None:
+            prefix = ""
+        elif offset == 0:
+            prefix = "Start · "
+        elif offset < 1000:
+            prefix = f"{offset} m · "
+        else:
+            prefix = f"{offset / 1000:.1f} km · "
+        result.append(f"› {prefix}{cue.instruction}")
+    return result
+
+
+def describe(routes: list[Route], start: datetime, *, detail_limit: int = 4) -> str:
     if not routes:
         return "No route returned for this trip."
     ranked = sorted(routes, key=lambda r: (r.seconds, r.meters))
@@ -118,6 +202,7 @@ def describe(routes: list[Route], start: datetime) -> str:
             start.tzinfo
         )
         marker = "⭐" if i == 0 else f"{i + 1}."
+        guide = highlights(route, ranked, name, detail_limit)
         if i and ceil(route.seconds / 60) == ceil(ranked[0].seconds / 60):
             name += " · tied" if route.seconds == ranked[0].seconds else " · <1 min slower"
         eta = arrival.strftime("%H:%M" if arrival.date() == start.date() else "%a %H:%M")
@@ -126,6 +211,10 @@ def describe(routes: list[Route], start: datetime) -> str:
             line += (
                 f"\nTraffic +{round((route.seconds - route.static_seconds) / 60)} min vs. baseline"
             )
+        if guide:
+            line += "\n" + "\n".join(guide)
+        elif route.description and route.description not in name and len(route.description) <= 90:
+            line += f"\nVia {route.description}"
         lines.append(line)
     lines.extend(dict.fromkeys(w for r in routes for w in r.warnings))
     return "\n\n".join(lines)
@@ -222,12 +311,16 @@ class RouteCommands:
             return Reply("Route checks are offline or at their request limit.", directions=link)
         except Unavailable as exc:
             return Reply(str(exc), directions=link)
-        body = describe(routes, departure or now)
-        result = f"{heading}\n\n{body}\n\n{self.provider.source}"
+        footer = self.provider.source
         if routes and trip.mode == "Two-wheeler":
-            result += "\nTwo-wheeler beta · Sidewalks, footpaths or cycle paths may be missing."
-        if len(result) > 1900:
-            return Reply(
-                "Route details are too long to display safely. Check Google Maps.", directions=link
-            )
-        return Reply(result, directions=link)
+            footer += "\nTwo-wheeler beta · Sidewalks, footpaths or cycle paths may be missing."
+        if any(r.steps for r in routes):
+            heading += "\nHighlights · distances from start"
+        for limit in (4, 3, 2, 1, 0):
+            body = describe(routes, departure or now, detail_limit=limit)
+            result = f"{heading}\n\n{body}\n\n{footer}"
+            if len(result.encode("utf-16-le")) <= 8000:
+                return Reply(result, directions=link)
+        return Reply(
+            "Route details are too long to display safely. Check Google Maps.", directions=link
+        )
