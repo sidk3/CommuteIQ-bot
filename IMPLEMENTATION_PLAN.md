@@ -33,6 +33,10 @@ Implemented independent lead times, workday filtering, pause/resume, scheduled t
 
 Implemented owner administration, approval and revocation, /usage, per-user and shared category limits, daily backups and an optional standalone Docker Compose deployment with GitHub updates. Migration 0005 passed rollback and reapplication. Verified local archive restores before and after migration. Live owner and private menus verified. Docker engine unavailable for a full hosted run. No external host, paid subscription or remote data transfer activated. The laptop still needs to be awake until a host is selected and the worker is moved.
 
+## Milestone 4.5 follow-up · Laptop-independent hosting
+
+Prepared a Vercel FastAPI webhook, authenticated cron trigger, Neon transfer and operator commands. Revision 0006 was backed up and applied locally after rollback testing on commute_test. Local tests cover duplicate updates, authentication, an isolated schema transfer, credential export and preview isolation. Hosted activation remains pending free accounts, production settings, final copy, webhook readback and live delivery checks. See [deployment](DEPLOYMENT.md#free-hosting). Keep the local worker active until cutover.
+
 ## Delivery order and exit checks
 
 | Milestone | Scope | Evidence required |

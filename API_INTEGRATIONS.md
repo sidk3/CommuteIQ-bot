@@ -6,6 +6,8 @@ COMMUTE_LIMITS accepts JSON keyed by provider.operation. A synthetic example is 
 
 ## Optional live Telegram setup
 
+The [hosted alternative](DEPLOYMENT.md#free-hosting) uses [Telegram webhooks](https://core.telegram.org/bots/api#setwebhook). The gateway meters telegram.getWebhookInfo, telegram.setWebhook and telegram.deleteWebhook separately with configurable defaults of 4/minute, 12/day and 30/month each. Production accepts only authenticated POST requests. Inbound webhook and scheduler invocations are visible in Vercel usage and cron-job.org history. They do not poll Telegram or require an outbound scheduler API. An atomic receipt prevents duplicate processing. A crash after claiming an update can lose that reply, so send a new command if needed.
+
 On live startup, the bot checks [private-chat commands](https://core.telegram.org/bots/api#setmycommands) and updates them only if names or descriptions differ. The getMyCommands and setMyCommands operations each default to limits of 6/minute, 50/day and 300/month. Callback acknowledgements use a separate telegram.answerCallbackQuery budget defaulting to the sendMessage limits. Each can be overridden in COMMUTE_LIMITS. Every attempt passes through the database gateway.
 
 The live worker polls for messages and callback queries. A Telegram rate-limit rejection can trigger one metered send retry after the requested delay, up to 30 seconds. Uncertain sends are never repeated automatically. If polling runs out of budget, the worker checks again after a minute.

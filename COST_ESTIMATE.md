@@ -23,7 +23,19 @@ Maps figures use the [India price sheet](https://developers.google.com/maps/bill
 
 Milestone 4.5 replaces the 200-attempt shared limit with 15 per day and 400 per month per user, and an independent rolling 31-day ceiling of 800 for each category. [Two-wheeler requests use Enterprise pricing](https://developers.google.com/maps/documentation/routes/usage-and-billing). Two users at 44 checks each should incur US$0 with unused allowances. With all free allowances already exhausted, 400 Enterprise and 400 Pro requests would cost approximately US$3 total at India rates or US$10 global before tax in the first paid bands. Google counts billable events across linked projects for each SKU. Local enforcement cannot see other projects, other databases or billing adjustments. The app has no access to the billing account's remaining allowance.
 
-### Optional hosting, not activated
+### Selected free hosting path
+
+Estimated new hosting spend is ₹0/month for a personal bot on free plans. No paid fallback. Keep local polling off after activation. Assumptions for one profile and 22 weekdays follow.
+
+| Provider | Expected use | Limits and failure mode |
+|---|---|---|
+| [Vercel Hobby](https://vercel.com/docs/plans/hobby) | 2,640 scheduled requests plus commands, callbacks and retries | 1 million function invocations, 4 active CPU hours and 360 GB-hours of provisioned memory per month. Use for personal, noncommercial activity. Exceeding a limit can interrupt service. |
+| [Neon Free](https://neon.com/docs/introduction/plans) | Two one-hour weekday windows plus five idle minutes each at 0.25 CU give about 11.9 CU-hours/month, plus manual commands and maintenance | 100 CU-hours, 1 GB storage and 5 GB public transfer per project per month (storage is a continuous cap). Exhaustion can suspend compute or block writes. Keep autoscaling low and check actual consumption. |
+| [cron-job.org](https://cron-job.org/en/) | One job every minute for two hours per weekday | Free with fair use. [30-second timeout](https://cron-job.org/en/faq/). No paid monitoring or scheduler API needed. |
+
+Avoid all-day minute checks. Keeping a 0.25 CU database awake for 730 hours uses 182.5 CU-hours. A tick checks schedules only. The usual 44 Google lookups per person still count against the same billing account. Free hosting cannot guarantee zero Maps charges. Use the provider dashboards for actual infrastructure usage. If necessary, narrow the schedule or return to local operation.
+
+### Other hosting options
 
 An existing always-on Linux device avoids hosting fees, excluding electricity. [Oracle Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) offers eligible capacity but can reclaim idle instances. [Railway Hobby](https://docs.railway.com/pricing/plans) offers managed deployment at a US$5 monthly minimum including US$5 of usage. For a worker plus PostgreSQL running 730 hours monthly, 0.4–0.8 GB combined average RAM and 0.02–0.05 average vCPU imply around US$5–10 monthly including modest storage and network usage, before taxes. This is an estimate. [Usage limits](https://docs.railway.com/pricing/cost-control) can stop workloads. No paid hosting is approved or enabled.
 

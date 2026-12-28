@@ -1,5 +1,7 @@
 # Local schema
 
+Revision 0006 adds webhook_receipt. The Telegram update ID is the primary key. A timestamp allows cleanup of entries older than 48 hours when another update arrives. No messages or coordinates are stored here. Polling does not use this table.
+
 Revision 0005 adds approved Telegram IDs and nullable internal user and SKU fields to api_attempt. The owner is held in configuration. A single operation-level transaction lock protects both personal and shared reservations. Unknown historical SKUs count against both shared ceilings. On the original single-user installation, previously known two-wheeler checks were attributed to the owner during cutover.
 
 Revision 0004 adds morning_lead and evening_lead in minutes to commute_preference. Both default to 30. The enabled flag controls automatic delivery. The notification table records the local commute date, UTC due and departure instants, delivery status and sent timestamp. A unique constraint permits one briefing and one optional reminder per user, direction and departure date. The due index supports pending job recovery. No message bodies are stored. Downgrading removes this ledger and both lead times.

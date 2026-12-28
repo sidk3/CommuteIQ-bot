@@ -231,7 +231,9 @@ async def send_reply(bot: Bot, gateway: Gateway, chat_id: int, reply: Reply) -> 
         await attempt()
 
 
-async def process(bot: Bot, dp: Dispatcher, gateway: Gateway, update: Update) -> None:
+async def process(
+    bot: Bot, dp: Dispatcher, gateway: Gateway, update: Update, *, pace: bool = True
+) -> None:
     if update.callback_query:
         query = update.callback_query
         try:
@@ -251,7 +253,8 @@ async def process(bot: Bot, dp: Dispatcher, gateway: Gateway, update: Update) ->
             await send_reply(bot, gateway, chat_id, reply)
         except (TelegramAPIError, TimeoutError, Blocked):
             logger.warning('{"event":"reply_unconfirmed"}')
-        await asyncio.sleep(1)
+        if pace:
+            await asyncio.sleep(1)
 
 
 async def poll(bot: Bot, dp: Dispatcher, gateway: Gateway) -> None:

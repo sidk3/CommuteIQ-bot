@@ -1,0 +1,16 @@
+.env
+.env.*
+.local
+.venv
+.vercel
+*.dump
+*.partial
+*.log
+**/__pycache__
+.*_cache
+tests
+scripts
+migrations
+data
+*.md
+.git

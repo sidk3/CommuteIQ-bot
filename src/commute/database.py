@@ -89,6 +89,12 @@ class Notification(Base):
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class WebhookReceipt(Base):
+    __tablename__ = "webhook_receipt"
+    update_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    received: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class Approved(Base):
     __tablename__ = "approved"
     telegram_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)

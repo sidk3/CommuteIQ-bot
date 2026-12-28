@@ -35,6 +35,12 @@ class Settings(BaseSettings):
     limits: dict[str, Limits] = Field(default_factory=dict)
 
     def budget(self, operation: str) -> Limits | None:
+        if operation in (
+            "telegram.setWebhook",
+            "telegram.getWebhookInfo",
+            "telegram.deleteWebhook",
+        ):
+            return self.limits.get(operation, Limits(minute=4, day=12, month=30))
         if operation in ("telegram.getMyCommands", "telegram.setMyCommands"):
             return self.limits.get(operation, Limits(minute=6, day=50, month=300))
         if operation == "telegram.answerCallbackQuery":

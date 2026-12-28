@@ -22,7 +22,7 @@ Type `/` in the bot's private Telegram chat to see command suggestions. After on
 | /pause | Suspend automatic messages and keep manual route checks |
 | /resume | Re-enable automatic messages |
 
-The live bot worker and PostgreSQL must be running on an awake, connected computer. The simulator never schedules live deliveries. Holiday suppression is planned for Milestone 5.
+Local polling needs an awake computer. The [free hosting guide](DEPLOYMENT.md#free-hosting) covers Vercel webhooks, Neon and cron-job.org for use with the laptop off. The simulator never schedules live deliveries. Holiday suppression is planned for Milestone 5.
 
 ## Route checks
 

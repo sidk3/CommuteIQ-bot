@@ -109,17 +109,20 @@ class Briefings:
                 )
             )
 
-    async def tick(self) -> None:
+    async def tick(self) -> bool:
         try:
             pending = await self.enqueue(self.clock())
         except Exception as exc:
             logger.warning('{"event":"schedule_unavailable","type":"%s"}', type(exc).__name__)
-            return
+            return False
+        success = True
         for ticket in pending:
             try:
                 await self.deliver(ticket)
             except Exception as exc:
                 logger.warning('{"event":"briefing_failed","type":"%s"}', type(exc).__name__)
+                success = False
+        return success
 
     async def eligible(
         self, session: AsyncSession, note: Notification

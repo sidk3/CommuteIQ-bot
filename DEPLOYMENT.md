@@ -1,6 +1,25 @@
 # Local operation and optional host
 
-Use the [Windows instructions](README.md) by default. The native instance on 55432 is independent of the existing Windows service on 5432. The launchers use a selector event loop for async psycopg on Windows. Install requirements.lock and apply migration 0005 before running the updated worker.
+Use the [Windows instructions](README.md) by default. The native instance on 55432 is independent of the existing Windows service on 5432. The launchers use a selector event loop for async psycopg on Windows. Install requirements.lock and apply migration 0006 before running the updated worker.
+
+## Free hosting
+
+Use a personal [Vercel Hobby](https://vercel.com/new) workspace, [Neon Free](https://console.neon.tech/) and [cron-job.org](https://console.cron-job.org/). Stay on free plans and skip all trials and upgrades. Review [costs](COST_ESTIMATE.md) and [data handling](PRIVACY.md) before moving the private database. No laptop process is required after cutover.
+
+1. Create a dedicated empty PostgreSQL 18 database in a nearby Neon region. Select the direct connection, disable pooling and save its PostgreSQL URI as COMMUTE_HOSTED_URL in the private local .env. Keep local COMMUTE_DB_* unchanged. Use the smallest compute size available. The app uses [verified TLS](https://neon.com/docs/connect/connect-securely) and short-lived connections.
+2. From the README PowerShell environment run `.venv\Scripts\python -m commute.cutover prepare`. This writes a new, private .local/vercel.env with two independent secrets, provider settings and limits. It refuses to overwrite an existing export. Keep it private for subsequent commands. Local tests and polling ignore the hosted URI.
+3. Import sidk3/CommuteIQ-bot at the repository root on Vercel. Select the [FastAPI preset](https://vercel.com/docs/frameworks/backend/fastapi) and set [Production branch](https://vercel.com/docs/git#production-branch) to develop under Settings → Environments. The repository's main branch lacks the app. Import the generated variables into **Production only** and deploy develop. Keep Vercel system variables enabled. Use the stable project HTTPS origin. Preview routes are disabled. The root returns 404 by design. No build-time database access is needed.
+4. Prepare one disabled cron-job.org job. Use POST to `https://PROJECT.vercel.app/briefings` with custom header `Authorization` set to `Bearer <COMMUTE_CRON_SECRET value>`. Disable response saving and redirects where available. Use Asia/Kolkata and custom schedule `* 8,17 * * 1-5` for the initial weekday 08:10 and 17:30 IST briefings. This covers reminders until the 08:40 and 18:00 departures. For changes to days, time zones, lead times or other commuters, adjust the job to cover all relevant windows through departure. Out-of-window manual commands still work. Avoid 24-hour polling.
+5. Once deployment succeeds, stop the local live worker outside a commute window. Run `.venv\Scripts\python -m commute.cutover copy`. It creates a backup, checks the owner and revision, migrates an empty target, copies the profiles, approvals, notifications and usage ledger in one target transaction, verifies row counts and resets sequences. It refuses an occupied target. Keep only one active database for usage enforcement.
+6. Run `.venv\Scripts\python -m commute.cutover enable --origin https://PROJECT.vercel.app` with the real production origin. It checks authenticated readiness and webhook rejection of malformed data, verifies the menu, sets one Telegram delivery connection, preserves queued updates and reads back the webhook. Enable the cron job. Expect HTTP 204. Test /settings, /usage and a single route, then verify the next scheduled message and a reminder. Check the free dashboards regularly. Cold starts or a timeout can delay delivery.
+
+### Maintenance and recovery
+
+Future pushes to develop can deploy automatically once linked. Back up production before schema changes. Run `.venv\Scripts\python -m commute.cutover upgrade` against the saved production configuration for compatible future migrations. Refresh the Telegram menu with enable if commands change. Hosted execution has no local daily backup worker. Neon Free has a limited restore window. Keep independent encrypted offsite backups using a direct pg_dump connection and verify restoration to an isolated database.
+
+To revert, disable the cron job and run `.venv\Scripts\python -m commute.cutover disable --origin https://PROJECT.vercel.app`. Confirm deletion before restarting polling. If activation failed, check webhook state before resuming. If hosted data has changed, restore a current hosted archive to a fresh local database and verify usage, notifications and profiles first. Never start from stale counters. If the hosted database is unreachable, repair access before using the metered cutover commands. Do not run a poller alongside a webhook.
+
+## Local polling
 
 Run one [live polling worker](API_INTEGRATIONS.md) per token. It owns APScheduler and logs menu_verified and scheduler_started on successful startup. FastAPI and the offline simulator do not own scheduled jobs. After a reboot, restart PostgreSQL and scripts/bot.py --live. No system startup service is installed. A five-minute catch-up window ends at departure if earlier.
 
