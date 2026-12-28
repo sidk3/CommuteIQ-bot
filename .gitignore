@@ -232,3 +232,5 @@ __marimo__/
 .venv/
 *.py[cod]
 .*_cache/
+.neon
+node_modules/

@@ -26,6 +26,18 @@ from commute.usage import Gateway
 ENV = ROOT / ".local" / "vercel.env"
 
 
+def target_uri(path: Path) -> str:
+    values = dotenv_values(path)
+    explicit = values.get("COMMUTE_HOSTED_URL")
+    if explicit:
+        return explicit
+    # Only use the direct connection on the intended Neon branch.
+    direct = values.get("DATABASE_URL_UNPOOLED")
+    if values.get("NEON_BRANCH") == "production" and direct:
+        return direct
+    raise SystemExit("Set COMMUTE_HOSTED_URL or link the Neon production branch first.")
+
+
 def prepare(local: Settings, destination: Path, uri: str) -> None:
     # Deliberate allowlist. Never export local database credentials or the address book.
     values = {
@@ -161,10 +173,7 @@ def main() -> None:
     parser.add_argument("--origin", default="")
     args = parser.parse_args()
     if args.action == "prepare":
-        uri = dotenv_values(ROOT / ".env").get("COMMUTE_HOSTED_URL")
-        if not uri:
-            raise SystemExit("Set COMMUTE_HOSTED_URL in the private .env first.")
-        prepare(Settings(), ENV, uri)
+        prepare(Settings(), ENV, target_uri(ROOT / ".env"))
         print("Created private .local/vercel.env for Production only.")
         return
     config = Hosted.model_validate(

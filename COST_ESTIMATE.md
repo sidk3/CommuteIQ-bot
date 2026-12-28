@@ -25,7 +25,7 @@ Milestone 4.5 replaces the 200-attempt shared limit with 15 per day and 400 per 
 
 ### Selected free hosting path
 
-Estimated new hosting spend is ₹0/month for a personal bot on free plans. No paid fallback. Keep local polling off after activation. Assumptions for one profile and 22 weekdays follow.
+Estimated hosting spend is ₹0/month for a personal bot on free plans. Verified Vercel Hobby and Neon Free at cutover. No paid fallback. Keep local polling off after activation. Assumptions for one profile and 22 weekdays follow.
 
 | Provider | Expected use | Limits and failure mode |
 |---|---|---|

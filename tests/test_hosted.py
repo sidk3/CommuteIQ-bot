@@ -12,7 +12,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from commute.config import Limits, Settings
-from commute.cutover import migrate, prepare, probe, switch, transfer
+from commute.cutover import migrate, prepare, probe, switch, target_uri, transfer
 from commute.hosted import Hosted, hosted_app, production_app, secure_url
 from commute.telegram import SEND, simulated_update
 
@@ -67,6 +67,20 @@ async def test_repeated_telegram_delivery(engine: AsyncEngine, uid: int) -> None
             assert [r.status_code for r in results] == [204] * 3
             send.assert_awaited_once()
             assert send.await_args and send.await_args.args[0] == uid
+
+
+def test_neon_direct_production_only(tmp_path: Path) -> None:
+    env = tmp_path / ".env"
+    env.write_text("NEON_BRANCH=dev\nDATABASE_URL_UNPOOLED=dev\n")
+    with pytest.raises(SystemExit):
+        target_uri(env)
+    env.write_text("NEON_BRANCH=production\nDATABASE_URL=pooled\n")
+    with pytest.raises(SystemExit):
+        target_uri(env)
+    env.write_text("NEON_BRANCH=production\nDATABASE_URL=pooled\nDATABASE_URL_UNPOOLED=direct\n")
+    assert target_uri(env) == "direct"
+    env.write_text("COMMUTE_HOSTED_URL=preferred\n" + env.read_text())
+    assert target_uri(env) == "preferred"
 
 
 def test_export_and_production_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

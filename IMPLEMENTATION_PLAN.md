@@ -35,7 +35,9 @@ Implemented owner administration, approval and revocation, /usage, per-user and 
 
 ## Milestone 4.5 follow-up · Laptop-independent hosting
 
-Prepared a Vercel FastAPI webhook, authenticated cron trigger, Neon transfer and operator commands. Revision 0006 was backed up and applied locally after rollback testing on commute_test. Local tests cover duplicate updates, authentication, an isolated schema transfer, credential export and preview isolation. Hosted activation remains pending free accounts, production settings, final copy, webhook readback and live delivery checks. See [deployment](DEPLOYMENT.md#free-hosting). Keep the local worker active until cutover.
+Prepared a Vercel FastAPI webhook, authenticated cron trigger, Neon transfer and operator commands. Revision 0006 was backed up and applied locally after rollback testing on commute_test. Local tests cover duplicate updates, authentication, an isolated schema transfer, credential export and preview isolation.
+
+On 28 December 2026 the production database was linked using Neon CLI for Codex. Verified PostgreSQL 18, client TLS and hostname checking, the Free plan and the Vercel Hobby workspace. Stopped polling, backed up, transferred records and verified profile, location, settings and access equality. Telegram acknowledged the switch and returned the expected webhook URL. Vercel rejected anonymous POSTs and malformed updates. Authenticated readiness and an off-window briefing check both returned HTTP 204. A scheduled live delivery still needs verification. Do not restart local polling against this token. See [deployment](DEPLOYMENT.md#free-hosting).
 
 ## Delivery order and exit checks
 
