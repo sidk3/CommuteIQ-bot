@@ -31,7 +31,7 @@ Estimated hosting spend is ₹0/month for a personal bot on free plans. Verified
 |---|---|---|
 | [Vercel Hobby](https://vercel.com/docs/plans/hobby) | 2,640 scheduled requests plus commands, callbacks and retries | 1 million function invocations, 4 active CPU hours and 360 GB-hours of provisioned memory per month. Use for personal, noncommercial activity. Exceeding a limit can interrupt service. |
 | [Neon Free](https://neon.com/docs/introduction/plans) | Two one-hour weekday windows plus five idle minutes each at 0.25 CU give about 11.9 CU-hours/month, plus manual commands and maintenance | 100 CU-hours, 1 GB storage and 5 GB public transfer per project per month (storage is a continuous cap). Exhaustion can suspend compute or block writes. Keep autoscaling low and check actual consumption. |
-| [cron-job.org](https://cron-job.org/en/) | One job every minute for two hours per weekday | Free with fair use. [30-second timeout](https://cron-job.org/en/faq/). No paid monitoring or scheduler API needed. |
+| [cron-job.org](https://cron-job.org/en/) | One job every minute for two hours per weekday | Free with fair use. [30-second timeout](https://cron-job.org/en/faq/). Setup used three metered admin calls against a [default 100 requests/day](https://docs.cron-job.org/rest-api.html). Recurring triggers need no admin API calls. |
 
 Avoid all-day minute checks. Keeping a 0.25 CU database awake for 730 hours uses 182.5 CU-hours. A tick checks schedules only. The usual 44 Google lookups per person still count against the same billing account. Free hosting cannot guarantee zero Maps charges. Use the provider dashboards for actual infrastructure usage. If necessary, narrow the schedule or return to local operation.
 

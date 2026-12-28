@@ -39,6 +39,8 @@ Prepared a Vercel FastAPI webhook, authenticated cron trigger, Neon transfer and
 
 On 28 December 2026 the production database was linked using Neon CLI for Codex. Verified PostgreSQL 18, client TLS and hostname checking, the Free plan and the Vercel Hobby workspace. Stopped polling, backed up, transferred records and verified profile, location, settings and access equality. Telegram acknowledged the switch and returned the expected webhook URL. Vercel rejected anonymous POSTs and malformed updates. Authenticated readiness and an off-window briefing check both returned HTTP 204. A scheduled live delivery still needs verification. Do not restart local polling against this token. See [deployment](DEPLOYMENT.md#free-hosting).
 
+The recurring cron-job.org POST was created and read back with matching authentication, weekday hours and Asia/Kolkata time zone. Response saving is disabled. The temporary scheduler administration key can be revoked independently of the saved callback secret. The hosted deployment passed 57 local regression tests, Ruff, mypy and the Alembic schema check.
+
 ## Delivery order and exit checks
 
 | Milestone | Scope | Evidence required |
