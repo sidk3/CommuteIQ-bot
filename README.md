@@ -4,6 +4,8 @@
 
 CommuteIQ supports resumable Telegram onboarding, route comparisons and automatic workday briefings. No external account is needed for the simulator.
 
+The [CommuteIQ interview handbook](INTERVIEW_GUIDE.md) covers 200 questions and answers, architecture diagrams, request limits, SQL exercises and mock interviews.
+
 See [how CommuteIQ talks to PostgreSQL](DATABASE_GUIDE.md) for an introduction to SQLAlchemy, Psycopg and Alembic using the briefing settings as an example.
 
 ## Private access
