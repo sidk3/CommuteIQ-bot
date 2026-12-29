@@ -121,18 +121,16 @@ def keyboard(reply: Reply) -> ReplyKeyboardMarkup | ReplyKeyboardRemove | Inline
             actions.append([InlineKeyboardButton(text=title, url=url)])
         if reply.briefing_id:
             prefix = f"trip:{reply.briefing_id}:"
-            actions.extend(
-                [
-                    [
-                        InlineKeyboardButton(
-                            text="Refresh traffic", callback_data=prefix + "refresh"
-                        ),
-                        InlineKeyboardButton(
-                            text="Remind in 10 min", callback_data=prefix + "remind"
-                        ),
-                    ],
-                    [InlineKeyboardButton(text="Settings", callback_data=prefix + "settings")],
-                ]
+            controls = [
+                InlineKeyboardButton(text="Refresh traffic", callback_data=prefix + "refresh")
+            ]
+            if reply.can_remind:
+                controls.append(
+                    InlineKeyboardButton(text="Remind in 10 min", callback_data=prefix + "remind")
+                )
+            actions.append(controls)
+            actions.append(
+                [InlineKeyboardButton(text="Settings", callback_data=prefix + "settings")]
             )
         return InlineKeyboardMarkup(inline_keyboard=actions)
     if reply.location:

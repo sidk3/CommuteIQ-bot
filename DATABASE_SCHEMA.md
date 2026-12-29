@@ -1,4 +1,10 @@
-# Local schema
+# PostgreSQL schema
+
+See [How CommuteIQ talks to PostgreSQL](DATABASE_GUIDE.md) for an explanation of the ORM, driver and migrations.
+
+Revision 0009 removes the unused commuter.created_at, commuter.updated_at and location.display_name fields. The pending-notification index only includes rows awaiting delivery. Restoring the exact old column contents requires the pre-upgrade backup.
+
+Revision 0008 changes both lead defaults from 30 to 3 minutes, updates each existing 30-minute value and preserves other selections. Checks enforce 1–180 minutes. A temporary location label default allows old and new app versions to coexist during rollout. A downgrade restores the old defaults and leaves per-user choices in place.
 
 Revision 0007 adds commute_preference.holiday_policy, defaulting to national. Other supported preferences are telangana and notify. Calendars and venue notices are versioned JSON files. No Google route geometry is retained.
 

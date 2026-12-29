@@ -22,7 +22,7 @@ from commute.routing import Route, RouteCommands, Trip, map_links, rank, route_n
 from commute.telegram import keyboard
 
 IST = ZoneInfo("Asia/Kolkata")
-START = datetime(2027, 1, 1, 8, 10, tzinfo=IST)
+START = datetime(2027, 1, 1, 8, 37, tzinfo=IST)
 PATH = ((17.0, 78.0), (17.0, 78.01), (17.0, 78.02))
 ALT = (PATH[0], (17.01, 78.01), PATH[-1])
 TRIP = Trip(PATH[0], PATH[-1], "Two-wheeler")
@@ -69,7 +69,7 @@ def fixture_event(**kwargs: object) -> Event:
         source="Sample advisory",
         url="https://example.org/advisory",
         radius_m=200,
-        start=START + timedelta(minutes=36),
+        start=START + timedelta(minutes=9),
         end=START + timedelta(hours=1),
         verified=START - timedelta(hours=5),
         reliability="authority",
@@ -84,8 +84,8 @@ def test_relevance_time_location_freshness(tmp_path: Path) -> None:
     e = fixture_event()
     assert distance(e.point, PATH) < 1 and distance(e.point, ALT) > 300
     assert not e.relevant(ALT, START, 3600)
-    assert not e.relevant(PATH, START, 36 * 60)
-    assert e.relevant(PATH, START, 36 * 60 + 1)
+    assert not e.relevant(PATH, START, 9 * 60)
+    assert e.relevant(PATH, START, 9 * 60 + 1)
     assert not e.relevant(PATH, e.end, 600)
     assert not e.relevant((), START, 3600)
     assert not fixture_event(confidence="low").relevant(PATH, START, 3600)

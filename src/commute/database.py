@@ -10,6 +10,7 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
@@ -33,10 +34,6 @@ class Commuter(Base):
     last_message: Mapped[int] = mapped_column(BigInteger, default=0)
     last_office_check: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_home_check: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
-    )
 
 
 class Location(Base):
@@ -50,14 +47,17 @@ class Location(Base):
         ForeignKey("commuter.id", ondelete="CASCADE"), primary_key=True
     )
     kind: Mapped[str] = mapped_column(String(8), primary_key=True)
-    display_name: Mapped[str] = mapped_column(String(160))
     latitude: Mapped[float]
     longitude: Mapped[float]
 
 
 class Preference(Base):
     __tablename__ = "commute_preference"
-    __table_args__ = (CheckConstraint("buffer_minutes between 0 and 120"),)
+    __table_args__ = (
+        CheckConstraint("buffer_minutes between 0 and 120"),
+        CheckConstraint("morning_lead between 1 and 180", name="ck_morning_lead"),
+        CheckConstraint("evening_lead between 1 and 180", name="ck_evening_lead"),
+    )
     user_id: Mapped[int] = mapped_column(
         ForeignKey("commuter.id", ondelete="CASCADE"), primary_key=True
     )
@@ -68,8 +68,8 @@ class Preference(Base):
     days: Mapped[list[int] | None] = mapped_column(ARRAY(SmallInteger))
     buffer_minutes: Mapped[int] = mapped_column(default=10)
     enabled: Mapped[bool] = mapped_column(default=True)
-    morning_lead: Mapped[int] = mapped_column(server_default="30")
-    evening_lead: Mapped[int] = mapped_column(server_default="30")
+    morning_lead: Mapped[int] = mapped_column(server_default="3")
+    evening_lead: Mapped[int] = mapped_column(server_default="3")
     holiday_policy: Mapped[str] = mapped_column(String(16), server_default="national")
 
 
@@ -77,7 +77,9 @@ class Notification(Base):
     __tablename__ = "notification"
     __table_args__ = (
         UniqueConstraint("user_id", "day", "direction", "kind", name="uq_notification_occurrence"),
-        Index("ix_notification_due", "status", "scheduled_for"),
+        Index(
+            "ix_notification_pending", "scheduled_for", postgresql_where=text("status = 'pending'")
+        ),
     )
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("commuter.id", ondelete="CASCADE"))

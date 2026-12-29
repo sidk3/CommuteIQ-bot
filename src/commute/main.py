@@ -3,8 +3,10 @@ import json
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import HTMLResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -13,7 +15,19 @@ from commute.database import database
 from commute.usage import Gateway
 
 logger = logging.getLogger("uvicorn.error")
-SCHEMA_REVISION = "0007"
+SCHEMA_REVISION = "0009"
+
+
+def public_home() -> HTMLResponse:
+    """An application liveness response. No database or provider calls."""
+    return HTMLResponse(
+        Path(__file__).with_name("index.html").read_text(encoding="utf-8"),
+        headers={
+            "Cache-Control": "no-store",
+            "Referrer-Policy": "no-referrer",
+            "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; frame-ancestors 'none'",
+        },
+    )
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -36,6 +50,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url=None,
         redoc_url=None,
     )
+
+    app.add_api_route("/", public_home, methods=["GET", "HEAD"])
 
     @app.get("/health/live")
     async def live() -> dict[str, str | bool]:

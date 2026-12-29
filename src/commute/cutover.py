@@ -66,10 +66,10 @@ def prepare(local: Settings, destination: Path, uri: str) -> None:
         output.writelines(f"COMMUTE_{key}={value}\n" for key, value in values.items())
 
 
-def migrate(target: Connection) -> None:
+def migrate(target: Connection, revision: str = "head") -> None:
     config = Config(str(ROOT / "alembic.ini"))
     config.attributes["connection"] = target
-    command.upgrade(config, "head")
+    command.upgrade(config, revision)
 
 
 def transfer(source: Connection, target: Connection, owner: int) -> None:
@@ -171,6 +171,9 @@ def main() -> None:
     parser = ArgumentParser()
     parser.add_argument("action", choices=("prepare", "copy", "upgrade", "enable", "disable"))
     parser.add_argument("--origin", default="")
+    parser.add_argument(
+        "--revision", default="head", help="Target Alembic revision for staged upgrades"
+    )
     args = parser.parse_args()
     if args.action == "prepare":
         prepare(Settings(), ENV, target_uri(ROOT / ".env"))
@@ -189,7 +192,7 @@ def main() -> None:
         copy_local(config)
     elif args.action == "upgrade":
         with create_engine(secure_url(config.hosted_url), hide_parameters=True).begin() as target:
-            migrate(target)
+            migrate(target, args.revision)
     else:
         with asyncio.Runner(loop_factory=asyncio.SelectorEventLoop) as runner:
             runner.run(switch(config, args.origin, args.action == "enable"))

@@ -23,7 +23,7 @@ from commute.briefings import Briefings
 from commute.config import ROUTES, Settings
 from commute.database import WebhookReceipt
 from commute.google_routes import GoogleRoutes
-from commute.main import SCHEMA_REVISION
+from commute.main import SCHEMA_REVISION, public_home
 from commute.onboarding import Onboarding, Reply
 from commute.places import LocalGeocoder
 from commute.routing import RouteCommands
@@ -104,6 +104,16 @@ async def claim(engine: AsyncEngine, sequence: int) -> bool:
 def hosted_app(config: Hosted, engine: AsyncEngine) -> FastAPI:
     config.check_live()
     app = FastAPI(openapi_url=None, redirect_slashes=False)
+    app.add_api_route("/", public_home, methods=["GET", "HEAD"])
+
+    @app.get("/health/live")
+    async def live() -> Response:
+        return Response(
+            '{"service":"CommuteIQ","status":"ok"}',
+            media_type="application/json",
+            headers={"Cache-Control": "no-store"},
+        )
+
     gateway = Gateway(config, engine)
     access = Access(config, engine)
     flow = Onboarding(engine, LocalGeocoder(config.address_book))

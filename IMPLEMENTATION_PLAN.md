@@ -47,6 +47,12 @@ Verified hosted sends for 28 December 2026 evening and 29 December morning. Adde
 
 Verified migration 0007 rollback and reapplication on commute_test, schema consistency and backups before updating development and production. One metered Hyderabad sample returned three alternatives with three distinct URLs. A local console encoding error interrupted printing the live sample's description after link verification. Fixture tests verified rendering, order, alternative selection, holiday suppression, overrides and alerts. Updated an old test expecting a single directions button. All 62 tests passed with Ruff and mypy. Map behavior on individual phones can vary and has not been observed. The next milestone is permitted historical commute observations.
 
+## Milestone 5 follow-up · 29 December 2026
+
+Published a public homepage with an example commute, Telegram and source links, and a lightweight API liveness check. Readiness still requires authentication. Three-minute briefings are calculated per commuter. The two weekday scheduler windows cover the requested morning and evening trips with 18 checks per weekday.
+
+Backed up local and hosted data. Tested migrations 0008 and 0009 forward and backward on commute_test, verified schema consistency and deployed the staged changes. A test assertion needed a row-to-tuple conversion for mypy. All 65 tests, Ruff and mypy passed. Verified production homepage, liveness, protected endpoints, readiness and an off-window scheduler request. Live delivery during the upcoming windows remains to be observed. See the [database guide](DATABASE_GUIDE.md).
+
 ## Delivery order and exit checks
 
 | Milestone | Scope | Evidence required |

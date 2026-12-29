@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="CommuteIQ is a private Telegram assistant for comparing traffic-aware routes and getting workday reminders.">
+<title>CommuteIQ · Telegram commute assistant</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f9f8;color:#102e32;font:16px/1.55 system-ui,-apple-system,sans-serif}
+.wrap{max-width:1160px;margin:auto;padding:0 5%;min-height:100svh;display:flex;flex-direction:column}
+header,footer,.brand,.status,nav,.line,.top{display:flex;align-items:center}
+header,footer,.line,.top{justify-content:space-between}
+header{padding:26px 0;border-bottom:1px solid #d7e2df}
+.brand{gap:11px;font-size:22px;font-weight:780;letter-spacing:-1px}
+.status{font-size:14px;font-weight:600;gap:9px;color:#086452}
+.status:before{content:"";width:9px;height:9px;background:#0ca47e;box-shadow:0 0 0 4px #dbefe8;border-radius:50%}
+main{margin:auto 0;padding:64px 0;display:grid;align-items:center;grid-template-columns:1.15fr 1fr;gap:7%}
+.eyebrow{color:#087261;font-size:12px;font-weight:750;letter-spacing:1.9px;text-transform:uppercase}
+h1{font-size:clamp(44px,5.1vw,68px);line-height:1.055;letter-spacing:-.055em;margin:18px 0 24px}
+h1 span{color:#097867}
+p{color:#466066;font-size:18px;max-width:455px}
+nav{gap:22px;flex-wrap:wrap;margin-top:32px}
+a{color:inherit;text-decoration:none;font-weight:650}
+a:hover{text-decoration:underline}
+a:focus-visible{outline:3px solid #d5881b;outline-offset:5px}
+.primary{display:inline-flex;align-items:center;gap:9px;padding:14px 19px;background:#0b6458;color:white;border-radius:12px}
+small{display:block;color:#516a6c;font-size:14px;margin-top:16px}
+figure{background:white;box-shadow:0 16px 44px #113e3310;border:1px solid #d9e3df;border-radius:22px;overflow:hidden;margin:0}
+.top,figcaption{padding:20px 24px}
+.top span{font-size:11px;font-weight:700;letter-spacing:1.5px;color:#52696b}
+.map{display:block;width:100%;background:#e9efeb}
+.line{font-variant-numeric:tabular-nums;gap:10px;padding:8px 0}
+.line+.line{border-top:1px solid #e5ece9;padding-top:16px;margin-top:8px}
+.line strong{font-size:20px;letter-spacing:-.5px}
+.line b{font-size:15px}
+.line small{margin:1px 0 0;font-size:13px}
+.line i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px;background:#0b7c67}
+.line+.line i{background:#7e8da8}
+footer{border-top:1px solid #d7e2df;padding:20px 0 28px;color:#50666b;font-size:13px;gap:12px;flex-wrap:wrap}
+@media(max-width:800px){.wrap{max-width:590px}main{display:block;padding:42px 0}figure{margin-top:36px}nav{gap:16px;font-size:14px}p{font-size:16px}.primary{padding:13px}header{padding:20px 0}.top,figcaption{padding:16px}.brand{font-size:20px}.status{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="brand">
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+<rect width="36" height="36" rx="11" fill="#0b6458"/>
+<path d="M10 25V15a4 4 0 0 1 4-4h12M10 25h12a4 4 0 0 0 4-4v-3" stroke="white" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="10" cy="25" r="4" fill="#b8f3b2"/><circle cx="26" cy="11" r="4" fill="#b8f3b2"/>
+</svg>CommuteIQ</div>
+<div class="status" role="status">API online</div>
+</header>
+<main>
+<section>
+<div class="eyebrow">Telegram commute assistant</div>
+<h1>Pick your route<br><span>before you leave.</span></h1>
+<p>Compare travel times for your drive or two-wheeler ride. Get a Telegram briefing three minutes before your usual departure, with a Google Maps link for each route.</p>
+<nav aria-label="Project links">
+<a class="primary" href="https://t.me/CommuteIQ_bot"><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.5 3.1 18 20.4c-.14.78-.77 1-1.4.56l-6.1-4.5-3 2.9.55-4.72L18.3 5.9 5.8 13.6 1.5 12.2c-.94-.3-.93-1 .1-1.4L20.4 3c.7-.28 1.2-.1 1.1.1Z"/></svg>Open in Telegram</a>
+<a href="https://github.com/sidk3/CommuteIQ-bot/tree/develop">View source ↗</a>
+</nav>
+<small>Private bot · Owner approval required for personal routes.</small>
+</section>
+<figure aria-label="Illustrative route comparison with fictional places and travel times">
+<div class="top"><strong>Home → Office</strong><span>EXAMPLE</span></div>
+<svg class="map" viewBox="0 0 440 245" aria-hidden="true" fill="none">
+<defs>
+<pattern id="blocks" width="82" height="58" patternUnits="userSpaceOnUse" patternTransform="rotate(-20)">
+<path d="M0 0H82V58H0ZM38 0V58M38 30H82" stroke="#fff" stroke-width="4"/>
+</pattern></defs>
+<path fill="url(#blocks)" d="M0 0h440v245H0z"/>
+<path fill="#cde5cb" d="m0 20 65-20 15 48-38 38L0 65zM440 153l-51-27-55 56 22 63h84z"/>
+<path d="M147-10C174 49 144 71 184 108S289 165 259 260" stroke="#b3dcf1" stroke-width="30"/>
+<g stroke="#fff" stroke-width="14">
+<path d="M-5 202 83 164 125 122H259L348 49H450M61-6l79 218 13 40M89 258l71-69h120l40-40V80l82-82"/>
+</g>
+<path d="m64 172 47 17h169l40-40V80l36-31" stroke="#7e8da8" stroke-width="6" stroke-linejoin="round" stroke-dasharray="8 5"/>
+<path d="m64 172 27-16 34-34h134l89-73h8" stroke="white" stroke-width="12" stroke-linejoin="round"/>
+<path d="m64 172 27-16 34-34h134l89-73h8" stroke="#0b7c67" stroke-width="7" stroke-linejoin="round"/>
+<path d="m207 113 12 9-12 9" fill="#0b7c67"/>
+<g fill="#102e32" stroke="white" stroke-width="4"><circle cx="64" cy="172" r="10"/><circle cx="356" cy="49" r="10"/></g>
+<g font-family="system-ui,sans-serif" font-size="13" font-weight="700" text-anchor="middle">
+<rect x="114" y="65" width="82" height="34" rx="12" fill="#0b6458"/><text x="155" y="87" fill="white">18 min</text>
+<rect x="200" y="201" width="82" height="32" rx="12" fill="white"/><text x="241" y="222" fill="#33405a">23 min</text>
+</g></svg>
+<figcaption>
+<div class="line"><div><b><i></i>Lake Road</b><small>5.4 km · Arrive 09:18</small></div><strong>18 min</strong></div>
+<div class="line"><div><b><i></i>Central Avenue</b><small>6.2 km · Arrive 09:23</small></div><strong>23 min</strong></div>
+</figcaption>
+</figure>
+</main>
+<footer><span>Built with Python, FastAPI and PostgreSQL</span><a href="/health/live">API status ↗</a></footer>
+</div>
+</body></html>

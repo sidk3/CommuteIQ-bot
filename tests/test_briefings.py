@@ -21,7 +21,7 @@ from commute.routing import RouteCommands, SampleRoutes
 from commute.telegram import COMMANDS, POLL, dispatcher, keyboard, poll, sync_commands
 from commute.usage import Blocked, Gateway
 
-MONDAY = datetime(2030, 1, 7, 2, 40, tzinfo=UTC)
+MONDAY = datetime(2030, 1, 7, 3, 7, tzinfo=UTC)
 INDIA = ZoneInfo("Asia/Kolkata")
 
 
@@ -76,7 +76,7 @@ async def test_due_and_restart(engine: AsyncEngine, uid: int, profile: Onboardin
         assert sender.await_args and sender.await_args.args[0] == uid
         assert fetch.await_args and fetch.await_count == 1
         trip = fetch.await_args.args[0]
-        assert trip.departure == MONDAY + timedelta(minutes=30)
+        assert trip.departure == MONDAY + timedelta(minutes=3)
         reply = sender.await_args.args[1]
         assert "08:40" in reply.text
         markup = keyboard(reply)
@@ -87,6 +87,7 @@ async def test_due_and_restart(engine: AsyncEngine, uid: int, profile: Onboardin
             "2 · Sample A · Maps · auto route ↗",
         ]
         assert markup.inline_keyboard[2][0].text == "Refresh traffic"
+        assert len(markup.inline_keyboard[2]) == 1
         assert markup.inline_keyboard[3][0].text == "Settings"
         now += timedelta(hours=9, minutes=20)
         await service.tick()
@@ -117,24 +118,65 @@ async def test_pause_leads_weekend_and_missed(
     invalid = await profile.receive(uid, 15, "0")
     assert invalid and "try again" in invalid.text
     settings = await profile.receive(uid, 16, "15")
-    assert settings and "15 min before" in settings.text and "30 min before" in settings.text
+    assert settings and "15 min before" in settings.text and "3 min before" in settings.text
     await service.tick()
     now += timedelta(minutes=21)
     await service.tick()
     sender.assert_not_awaited()
-    now = MONDAY + timedelta(days=1, minutes=17)
+    now = MONDAY + timedelta(days=1, minutes=-10)
     await service.tick()
     sender.assert_awaited_once()
     assert sender.await_args and "08:40" in sender.await_args.args[1].text
 
 
+async def test_two_independent_commutes(engine: AsyncEngine, uid: int, profile: Onboarding) -> None:
+    for seq, msg in enumerate(
+        [
+            "/start",
+            "Sample Home",
+            "yes",
+            "Sample Office",
+            "yes",
+            "08:30",
+            "18:00",
+            "Car",
+            "Weekdays",
+            "Skip",
+            "Asia/Kolkata",
+        ],
+        1,
+    ):
+        await profile.receive(uid + 1, seq, msg)
+    now = MONDAY - timedelta(minutes=11)
+    send = AsyncMock()
+    service = Briefings(engine, RouteCommands(engine, SampleRoutes(), 0), send, lambda: now)
+    await service.tick()
+    send.assert_not_awaited()
+    now += timedelta(minutes=1)
+    await service.tick()
+    assert send.await_count == 1 and send.await_args and send.await_args.args[0] == uid + 1
+    assert "08:30" in send.await_args.args[1].text
+    now = MONDAY
+    await service.tick()
+    assert send.await_count == 2 and send.await_args and send.await_args.args[0] == uid
+    now += timedelta(hours=9, minutes=20)
+    await service.tick()
+    await service.tick()
+    assert send.await_count == 4
+    assert {a.args[0] for a in send.await_args_list[-2:]} == {uid, uid + 1}
+    assert all("18:00" in a.args[1].text for a in send.await_args_list[-2:])
+
+
 async def test_callback_reminder(engine: AsyncEngine, uid: int, profile: Onboarding) -> None:
     sender = AsyncMock()
-    now = MONDAY
+    await profile.receive(uid, 12, "/edit morning_lead")
+    await profile.receive(uid, 13, "15")
+    now = MONDAY - timedelta(minutes=12)
     routes = RouteCommands(engine, SampleRoutes(), 0)
     service = Briefings(engine, routes, sender, lambda: now)
     await service.tick()
     assert sender.await_args
+    assert sender.await_args.args[1].can_remind
     ticket = sender.await_args.args[1].briefing_id
     assert "unavailable" in (await service.action(uid + 1, ticket, "settings")).text
     assert "Asia/Kolkata" in (await service.action(uid, ticket, "settings")).text

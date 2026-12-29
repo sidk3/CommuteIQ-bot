@@ -34,6 +34,7 @@ class Reply:
     briefing_id: int | None = None
     map_links: tuple[tuple[str, str], ...] = ()
     sources: tuple[tuple[str, str], ...] = ()
+    can_remind: bool = False
 
 
 PROMPTS = {
@@ -55,8 +56,8 @@ PROMPTS = {
         "Which IANA time zone? For Hyderabad choose Asia/Kolkata.", ("Asia/Kolkata",)
     ),
     "buffer": Reply("How many buffer minutes? Enter 0 to 120."),
-    "morning_lead": Reply("Minutes before leaving home? Enter 1 to 180.", ("15", "30", "45", "60")),
-    "evening_lead": Reply("Minutes before leaving work? Enter 1 to 180.", ("15", "30", "45", "60")),
+    "morning_lead": Reply("Minutes before leaving home? Enter 1 to 180.", ("3", "5", "15", "30")),
+    "evening_lead": Reply("Minutes before leaving work? Enter 1 to 180.", ("3", "5", "15", "30")),
 }
 
 
@@ -242,7 +243,6 @@ class Onboarding:
             Location(
                 user_id=user.id,
                 kind=user.step,
-                display_name=place.name,
                 latitude=place.latitude,
                 longitude=place.longitude,
             )

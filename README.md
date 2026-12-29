@@ -1,8 +1,10 @@
 # CommuteIQ-bot
 
-Smart Commute Assistant
+[Live project](https://commuteiq-bot.vercel.app/) · [Telegram bot](https://t.me/CommuteIQ_bot) · [API status](https://commuteiq-bot.vercel.app/health/live)
 
 CommuteIQ supports resumable Telegram onboarding, route comparisons and automatic workday briefings. No external account is needed for the simulator.
+
+See [how CommuteIQ talks to PostgreSQL](DATABASE_GUIDE.md) for an introduction to SQLAlchemy, Psycopg and Alembic using the briefing settings as an example.
 
 ## Private access
 
@@ -12,7 +14,9 @@ Each user gets up to 15 route attempts per UTC day and 400 per UTC month across 
 
 ## Workday briefings
 
-Type `/` in the bot's private Telegram chat to see command suggestions. After onboarding, briefings start 30 minutes before the two saved departures on your working days. The bot estimates traffic for departure time. Use the buttons to open Maps, refresh traffic, check settings or request a single reminder in 10 minutes. The reminder uses no route request and must fall before departure.
+Type `/` in the bot's private Telegram chat to see command suggestions. Briefings are due **three minutes before each person's own departure** by default. The bot estimates traffic for departure time. Use the buttons to open Maps, refresh traffic or check settings. A single ten-minute reminder is available when more than ten minutes remain. It uses no route request.
+
+Hosted checks currently run each weekday during 08:26–08:39 and 17:56–17:59 IST. A user leaving at 08:30 is due a briefing at 08:27. Someone leaving at 08:40 is due one at 08:37. For other schedules, the operator must cover the due times in [cron-job.org](DEPLOYMENT.md#free-hosting). Manual commands work at any hour.
 
 | Command | Effect |
 |---|---|

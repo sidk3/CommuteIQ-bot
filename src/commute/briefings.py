@@ -197,6 +197,7 @@ class Briefings:
                 reply = replace(
                     details,
                     briefing_id=ticket,
+                    can_remind=self.clock() + timedelta(minutes=10) < note.departure,
                     text=header + "\n" + details.text,
                 )
             # Persist intent before sending. Never replay a possibly delivered message.

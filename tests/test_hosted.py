@@ -54,6 +54,81 @@ async def test_authentication_and_cron(engine: AsyncEngine, uid: int) -> None:
             assert tick.await_count == 2
 
 
+async def test_public_status_never_needs_a_database(engine: AsyncEngine) -> None:
+    app = hosted_app(config(1001), engine)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="https://test"
+    ) as client:
+        with patch("sqlalchemy.ext.asyncio.AsyncEngine.connect", side_effect=AssertionError):
+            page = await client.get("/")
+            assert page.status_code == 200 and "text/html" in page.headers["content-type"]
+            assert "API online" in page.text and "https://t.me/CommuteIQ_bot" in page.text
+            assert "https://github.com/sidk3/CommuteIQ-bot/tree/develop" in page.text
+            assert TOKEN not in page.text and URI not in page.text
+            assert (await client.head("/")).status_code == 200
+            assert (await client.get("/health/live")).json() == {
+                "service": "CommuteIQ",
+                "status": "ok",
+            }
+            assert (await client.get("/health/ready")).status_code == 403
+            assert (await client.get("/telegram")).status_code == 405
+
+
+def test_staged_migration_preserves_preferences() -> None:
+    settings = Settings(db_name="commute_test")
+    if not settings.db_password.get_secret_value():
+        pytest.skip("Local PostgreSQL required")
+    sync = create_engine(settings.url(), hide_parameters=True)
+    try:
+        with sync.connect() as conn:
+            schema = "sample_" + str(randbits(48))
+            conn.execute(text(f"CREATE SCHEMA {schema}"))
+            conn.execute(text(f"SET LOCAL search_path TO {schema}"))
+            migrate(conn, "0007")
+            conn.execute(
+                text(
+                    "INSERT INTO commuter(id,telegram_id,step,editing,last_message) VALUES(1,42,'done',false,7),(2,43,'done',false,2)"
+                )
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO commute_preference(user_id,morning,evening,buffer_minutes,enabled,evening_lead) VALUES(1,'08:40','18:00',10,true,15)"
+                )
+            )
+            migrate(conn, "0008")
+            conn.execute(
+                text(
+                    "INSERT INTO location(user_id,kind,latitude,longitude) VALUES(1,'office',10,20)"
+                )
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO commute_preference(user_id,buffer_minutes,enabled) VALUES (2,10,true)"
+                )
+            )
+            migrate(conn)
+            leads = conn.execute(
+                text("SELECT morning_lead, evening_lead FROM commute_preference ORDER BY user_id")
+            )
+            assert [tuple(row) for row in leads] == [(3, 15), (3, 3)]
+            assert (
+                conn.scalar(
+                    text("SELECT count(*) FROM location WHERE latitude=10 AND longitude=20")
+                )
+                == 1
+            )
+            assert (
+                conn.scalar(
+                    text(
+                        "SELECT count(*) FROM information_schema.columns WHERE table_schema=current_schema() AND column_name IN ('created_at','updated_at','display_name')"
+                    )
+                )
+                == 0
+            )
+    finally:
+        sync.dispose()
+
+
 async def test_repeated_telegram_delivery(engine: AsyncEngine, uid: int) -> None:
     app = hosted_app(config(uid), engine)
     payload = simulated_update(uid, uid, "/id").model_dump_json(by_alias=True, exclude_none=True)
@@ -97,7 +172,7 @@ def test_export_and_production_only(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     monkeypatch.setenv("VERCEL_ENV", "preview")
     assert not production_app().routes
     monkeypatch.setenv("VERCEL_ENV", "production")
-    assert len(production_app().routes) == 3
+    assert len(production_app().routes) == 5
     settings.cron_secret = settings.webhook_secret
     with pytest.raises(ValueError):
         settings.check_live()
