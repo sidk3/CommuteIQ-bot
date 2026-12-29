@@ -70,6 +70,7 @@ class Preference(Base):
     enabled: Mapped[bool] = mapped_column(default=True)
     morning_lead: Mapped[int] = mapped_column(server_default="30")
     evening_lead: Mapped[int] = mapped_column(server_default="30")
+    holiday_policy: Mapped[str] = mapped_column(String(16), server_default="national")
 
 
 class Notification(Base):

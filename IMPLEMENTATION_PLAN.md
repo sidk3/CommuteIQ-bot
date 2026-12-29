@@ -41,6 +41,12 @@ On 28 December 2026 the production database was linked using Neon CLI for Codex.
 
 The recurring cron-job.org POST was created and read back with matching authentication, weekday hours and Asia/Kolkata time zone. Response saving is disabled. The temporary scheduler administration key can be revoked independently of the saved callback secret. The hosted deployment passed 57 local regression tests, Ruff, mypy and the Alembic schema check.
 
+## Milestone 5 · Holidays, events and route selection
+
+Verified hosted sends for 28 December 2026 evening and 29 December morning. Added sourced national and Telangana holiday calendars, dated overrides and per-user /holidays controls. Selected HITEX notices use distance, time, freshness, confidence and reported restrictions. Continuous citywide event coverage remains unavailable. Numbered Google Maps buttons use route geometry from the same request. Main roads and distinctive turns take priority over minor business names.
+
+Verified migration 0007 rollback and reapplication on commute_test, schema consistency and backups before updating development and production. One metered Hyderabad sample returned three alternatives with three distinct URLs. A local console encoding error interrupted printing the live sample's description after link verification. Fixture tests verified rendering, order, alternative selection, holiday suppression, overrides and alerts. Updated an old test expecting a single directions button. All 62 tests passed with Ruff and mypy. Map behavior on individual phones can vary and has not been observed. The next milestone is permitted historical commute observations.
+
 ## Delivery order and exit checks
 
 | Milestone | Scope | Evidence required |

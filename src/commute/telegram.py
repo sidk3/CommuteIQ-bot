@@ -43,6 +43,7 @@ COMMANDS = [
         ("home", "Office to home · traffic and directions"),
         ("office", "Home to office · traffic and directions"),
         ("today", "Next scheduled commute today"),
+        ("holidays", "Upcoming holidays and briefing preferences"),
         ("settings", "View preferences and briefing times"),
         ("id", "Show my Telegram ID for access"),
         ("pause", "Pause automatic briefings"),
@@ -107,12 +108,17 @@ def route_html(text: str) -> str:
 
 
 def keyboard(reply: Reply) -> ReplyKeyboardMarkup | ReplyKeyboardRemove | InlineKeyboardMarkup:
-    if reply.directions or reply.briefing_id:
+    if reply.directions or reply.briefing_id or reply.sources:
         actions = []
-        if reply.directions:
+        if reply.map_links:
+            for title, url in reply.map_links:
+                actions.append([InlineKeyboardButton(text=title, url=url)])
+        elif reply.directions:
             actions.append(
                 [InlineKeyboardButton(text="Open in Google Maps ↗", url=reply.directions)]
             )
+        for title, url in reply.sources:
+            actions.append([InlineKeyboardButton(text=title, url=url)])
         if reply.briefing_id:
             prefix = f"trip:{reply.briefing_id}:"
             actions.extend(
@@ -168,7 +174,7 @@ def dispatcher(
                 return response
         if parts and routes:
             command = parts[0].partition("@")[0].lower()
-            if command in ("/home", "/office", "/today"):
+            if command in ("/home", "/office", "/today", "/holidays"):
                 return await routes.receive(
                     sender.id, message.message_id, command, parts[1] if len(parts) > 1 else ""
                 )

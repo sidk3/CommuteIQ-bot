@@ -1,0 +1,47 @@
+[
+  {
+    "source": "Telangana State Portal",
+    "url": "https://www.telangana.gov.in/downloads/calendar-2026/",
+    "verified": "2026-12-29",
+    "year": 2026,
+    "general": {
+      "01-14": "Bhogi", "01-15": "Sankranti", "02-15": "Maha Shivaratri",
+      "03-03": "Holi", "03-19": "Ugadi", "03-21": "Eid al-Fitr",
+      "03-22": "Day after Ramzan", "03-27": "Sri Rama Navami",
+      "04-03": "Good Friday", "04-05": "Jagjivan Ram Jayanti", "04-14": "Ambedkar Jayanti",
+      "05-27": "Bakrid", "06-26": "Muharram", "08-10": "Bonalu", "08-26": "Milad un-Nabi",
+      "09-04": "Krishna Janmashtami", "09-14": "Vinayaka Chavithi",
+      "10-18": "Saddula Bathukamma", "10-20": "Vijaya Dasami", "10-21": "Day after Dasara",
+      "11-08": "Deepavali", "11-24": "Karthika Pournami", "12-25": "Christmas", "12-26": "Boxing Day"
+    },
+    "optional": {"01-16": "Kanumu", "08-21": "Varalakshmi Vratham", "12-24": "Christmas Eve"}
+  },
+  {
+    "source": "Telangana G.O.Rt. 1743",
+    "url": "https://www.simpliance.in/download/file/dXBsb2Fkcy9nb3Z0bm90aWZpY2F0aW9uL05vdGlmaWNhdGlvbl9yZWdhcmRpbmdfTGlzdF9vZl9Ib2xpZGF5c19mb3JfdGhlX3llYXJfMjAyN19pbl9UZWxhbmdhbmEucGRm",
+    "verified": "2026-12-29",
+    "year": 2027,
+    "general": {
+      "01-14": "Bhogi", "01-15": "Sankranti", "03-06": "Maha Shivaratri",
+      "03-10": "Eid al-Fitr", "03-11": "Day after Ramzan", "03-23": "Holi",
+      "03-26": "Good Friday", "04-05": "Jagjivan Ram Jayanti", "04-07": "Ugadi",
+      "04-14": "Ambedkar Jayanti", "04-15": "Sri Rama Navami",
+      "05-17": "Bakrid", "06-16": "Muharram", "08-02": "Bonalu", "08-15": "Milad un-Nabi",
+      "08-26": "Krishna Janmashtami", "09-04": "Vinayaka Chavithi",
+      "10-07": "Saddula Bathukamma", "10-09": "Vijaya Dasami", "10-10": "Day after Dasara",
+      "10-29": "Deepavali", "11-14": "Guru Nanak Jayanti",
+      "12-25": "Christmas", "12-26": "Boxing Day"
+    },
+    "optional": {
+      "01-01": "New Year's Day", "01-06": "Shab-e-Meraj", "01-16": "Kanumu",
+      "01-24": "Shab-e-Barat", "02-11": "Sri Panchami", "02-28": "Shahadat Hazrat Ali",
+      "03-05": "Jumu'atul Wida", "03-07": "Shab-e-Qadr", "04-14": "Tamil New Year",
+      "04-19": "Mahavir Jayanti", "05-09": "Basava Jayanti", "05-20": "Buddha Purnima",
+      "05-25": "Eid-e-Ghadeer", "06-14": "Ninth Muharram", "07-05": "Ratha Yatra",
+      "07-25": "Arbaeen", "08-13": "Varalakshmi Vratham", "08-15": "Parsi New Year",
+      "08-17": "Rakhi Purnima", "09-13": "Yaz Dahum Shareef", "10-08": "Mahanavami",
+      "10-15": "Syed Muhammad Jaunpuri birthday", "10-28": "Naraka Chaturdashi",
+      "12-12": "Hazrat Ali birthday", "12-24": "Christmas Eve"
+    }
+  }
+]

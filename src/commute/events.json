@@ -1,0 +1,56 @@
+[
+  {
+    "name": "CorruPack Summit",
+    "category": "Exhibition",
+    "location": "HITEX, Hyderabad",
+    "point": [
+      17.4708,
+      78.3749
+    ],
+    "radius_m": 500,
+    "start": "2027-01-11T00:00:00+05:30",
+    "end": "2027-01-14T00:00:00+05:30",
+    "dates_only": true,
+    "source": "HITEX",
+    "url": "https://hitex.co.in/events/upcoming.html",
+    "reliability": "venue",
+    "confidence": "medium",
+    "verified": "2026-12-29T00:00:00+05:30"
+  },
+  {
+    "name": "ACETECH",
+    "category": "Exhibition",
+    "location": "HITEX, Hyderabad",
+    "point": [
+      17.4708,
+      78.3749
+    ],
+    "radius_m": 500,
+    "start": "2027-01-22T00:00:00+05:30",
+    "end": "2027-01-25T00:00:00+05:30",
+    "dates_only": true,
+    "source": "HITEX",
+    "url": "https://hitex.co.in/events/upcoming.html",
+    "reliability": "venue",
+    "confidence": "medium",
+    "verified": "2026-12-29T00:00:00+05:30"
+  },
+  {
+    "name": "Everything About Water Expo",
+    "category": "Exhibition",
+    "location": "HITEX, Hyderabad",
+    "point": [
+      17.4708,
+      78.3749
+    ],
+    "radius_m": 500,
+    "start": "2027-01-29T00:00:00+05:30",
+    "end": "2027-02-01T00:00:00+05:30",
+    "dates_only": true,
+    "source": "HITEX",
+    "url": "https://hitex.co.in/events/upcoming.html",
+    "reliability": "venue",
+    "confidence": "medium",
+    "verified": "2026-12-29T00:00:00+05:30"
+  }
+]

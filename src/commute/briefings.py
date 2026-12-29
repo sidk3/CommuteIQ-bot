@@ -88,6 +88,8 @@ class Briefings:
                     continue
                 for slot in slots(pref, ZoneInfo(user.timezone), now):
                     if slot.due <= now < min(slot.departure, slot.due + GRACE):
+                        if self.routes.skipped(slot.day, user.timezone, pref.holiday_policy):
+                            continue
                         await session.execute(
                             insert(Notification)
                             .values(
@@ -145,6 +147,8 @@ class Briefings:
         if not pair or not pair[0].timezone:
             return None
         user, pref = pair
+        if self.routes.skipped(note.day, user.timezone, pref.holiday_policy):
+            return None
         if self.access and not await self.access.allowed(user.telegram_id):
             return None
         zone = ZoneInfo(user.timezone)
@@ -240,6 +244,7 @@ class Briefings:
                 not pref.enabled
                 or now >= note.departure
                 or not user.timezone
+                or self.routes.skipped(note.day, user.timezone, pref.holiday_policy)
                 or not any(
                     s.direction == note.direction and s.departure == note.departure
                     for s in slots(pref, ZoneInfo(user.timezone), now)

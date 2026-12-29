@@ -232,6 +232,26 @@ def test_landmark_fallback() -> None:
     assert "Shared Mall" not in text
 
 
+def test_early_turn_and_major_road_beat_unfamiliar_shop() -> None:
+    shared = RouteStep("Continue on City Flyover", 0)
+    route = Route(
+        700,
+        4200,
+        description="Lake Rd and West Hwy",
+        landmarks=("Corner Laundry",),
+        steps=(
+            shared,
+            RouteStep("Turn left onto Market Rd", 500),
+            RouteStep("Pass by Corner Laundry", None),
+            RouteStep("Merge onto West Hwy", 2500),
+        ),
+    )
+    other = Route(800, 4700, description="Lake Rd", steps=(shared,))
+    summary = describe([route, other], datetime.now(UTC), detail_limit=2)
+    assert "⭐ Via West Hwy" in summary and "Corner Laundry" not in summary
+    assert summary.index("500 m · Turn left onto Market Rd") < summary.index("Merge onto West Hwy")
+
+
 @pytest.mark.parametrize("code", [403, 429, 500, 200, 0])
 async def test_failure_no_retry_or_leak(engine: AsyncEngine, code: int) -> None:
     gateway = IsolatedGateway(engine)

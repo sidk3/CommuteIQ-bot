@@ -13,7 +13,7 @@ from commute.database import database
 from commute.usage import Gateway
 
 logger = logging.getLogger("uvicorn.error")
-SCHEMA_REVISION = "0006"
+SCHEMA_REVISION = "0007"
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

@@ -22,11 +22,23 @@ Type `/` in the bot's private Telegram chat to see command suggestions. After on
 | /pause | Suspend automatic messages and keep manual route checks |
 | /resume | Re-enable automatic messages |
 
-Local polling needs an awake computer. The [free hosting guide](DEPLOYMENT.md#free-hosting) covers Vercel webhooks, Neon and cron-job.org for use with the laptop off. The simulator never schedules live deliveries. Holiday suppression is planned for Milestone 5.
+Local polling needs an awake computer. The [free hosting guide](DEPLOYMENT.md#free-hosting) covers Vercel webhooks, Neon and cron-job.org for use with the laptop off. The simulator never schedules live deliveries.
+
+## Holidays and alerts
+
+Use `/holidays` to see upcoming dates, sources and your setting. The Hyderabad calendar applies to India time zones. Automatic briefings and reminders use the local departure date. Manual /office and /home still work.
+
+| Command | Automatic briefings |
+|---|---|
+| /holidays national | Skip Republic Day, Independence Day and Gandhi Jayanti by default |
+| /holidays telangana | Also skip Telangana general holidays and configured organisation closures |
+| /holidays notify | Keep the normal schedule and show holiday notes |
+
+Optional and school dates are informational. Office calendars can differ. Check [regional coverage and sources](API_INTEGRATIONS.md#local-notices). Events only appear alongside relevant routes. Missing notices do not imply clear roads.
 
 ## Route checks
 
-After onboarding, send a command in your private chat. The star marks the lowest ETA, with distance breaking exact ties. Each option shows a distinguishing landmark or road and up to four highlights in travel order. Distances are approximate and measured from the start of that route. Some turns are omitted, so use Google Maps for full navigation. Extra traffic time appears only when the estimate exceeds the no-traffic duration by at least two minutes.
+The star marks the quickest option without a matching high-confidence closure, with distance breaking exact ties. Each option has a corresponding numbered Google Maps button. Main roads and up to three selected turns or landmarks appear in travel order. Distances are measured from the start. Extra traffic time appears when the estimate exceeds the baseline by at least two minutes.
 
 | Command | Trip |
 |---|---|
@@ -35,7 +47,7 @@ After onboarding, send a command in your private chat. The star marks the lowest
 | /home 18:00 | Leave the office at 18:00 today, if still in the future |
 | /today | Next scheduled departure today on a configured workday |
 
-Car and motorized two-wheeler modes are supported. The simulator labels synthetic routes. Live Telegram gives a Google Maps directions button even without API credentials. For traffic-aware ETAs see [Google Routes setup](API_INTEGRATIONS.md#google-routes). The button opens the trip endpoints. Google Maps may choose a different path or time.
+Car and motorized two-wheeler modes are supported. The simulator labels synthetic estimates. If estimates are unavailable the bot can still open directions. Alternative links use points along distinct stretches where possible. Maps may show them as stops, ignore them or recalculate. “Auto route” opens just the endpoints. Check the preview before leaving.
 
 ## Try onboarding
 

@@ -1,8 +1,10 @@
 # Smart Commute Assistant architecture
 
+Milestone 5 uses cached HolidayProvider and EventProvider implementations for the Hyderabad deployment. The scheduler checks holiday eligibility before queueing and again before delivery. RouteCommands applies the same policy to /today. Route geometry is used in memory to evaluate reported restrictions, then build Google Maps buttons in the same order as the descriptions. A closure takes priority over ETA only under the documented [notice rules](API_INTEGRATIONS.md#local-notices). The deployed scheduler invokes the same briefing logic via an authenticated HTTP request.
+
 Milestone 4 uses an APScheduler tick every 30 seconds and on live worker startup. It checks the local departure date and the following date for leads crossing midnight. Lead times are subtracted in UTC. A nonexistent local departure is skipped and a repeated departure uses its first occurrence. A paused or incomplete profile is excluded. Edits retain previously confirmed values until saved.
 
-PostgreSQL serializes concurrent preparation with a row lock. Pending work is recoverable for five minutes before departure. The worker commits sending before contacting Telegram, then records sent or unconfirmed. A crash during sending can lose a message. This deliberate trade-off avoids duplicate sends. The scheduler checks workdays only until the holiday integration lands.
+PostgreSQL serializes concurrent preparation with a row lock. Pending work is recoverable for five minutes after the scheduled alert, ending at departure if earlier. The worker commits sending before contacting Telegram, then records sent or unconfirmed. A crash during sending can lose a message. This deliberate trade-off avoids duplicate sends.
 
 Milestone 3 routes private commands through RouteCommands. It checks the saved profile and reserves the direction cooldown under a row lock. After commit, the injected provider fetches alternatives and normalizes them into Route values. Ranking uses duration first and distance only for ties. GoogleRoutes uses the shared database gateway. SampleRoutes is limited to offline development.
 

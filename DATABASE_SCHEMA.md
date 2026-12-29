@@ -1,5 +1,7 @@
 # Local schema
 
+Revision 0007 adds commute_preference.holiday_policy, defaulting to national. Other supported preferences are telangana and notify. Calendars and venue notices are versioned JSON files. No Google route geometry is retained.
+
 Revision 0006 adds webhook_receipt. The Telegram update ID is the primary key. A timestamp allows cleanup of entries older than 48 hours when another update arrives. No messages or coordinates are stored here. Polling does not use this table.
 
 Revision 0005 adds approved Telegram IDs and nullable internal user and SKU fields to api_attempt. The owner is held in configuration. A single operation-level transaction lock protects both personal and shared reservations. Unknown historical SKUs count against both shared ceilings. On the original single-user installation, previously known two-wheeler checks were attributed to the owner during cutover.

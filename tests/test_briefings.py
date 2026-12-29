@@ -81,7 +81,13 @@ async def test_due_and_restart(engine: AsyncEngine, uid: int, profile: Onboardin
         assert "08:40" in reply.text
         markup = keyboard(reply)
         assert isinstance(markup, InlineKeyboardMarkup)
-        assert len(markup.inline_keyboard) == 3
+        assert len(markup.inline_keyboard) == 4
+        assert [row[0].text for row in markup.inline_keyboard[:2]] == [
+            "⭐ 1 · Sample B · Maps · auto route ↗",
+            "2 · Sample A · Maps · auto route ↗",
+        ]
+        assert markup.inline_keyboard[2][0].text == "Refresh traffic"
+        assert markup.inline_keyboard[3][0].text == "Settings"
         now += timedelta(hours=9, minutes=20)
         await service.tick()
         assert sender.await_count == 2

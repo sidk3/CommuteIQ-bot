@@ -18,6 +18,7 @@ HELP = (
     "/start - set up or continue\n/settings - view preferences\n"
     "/office - home to office\n/home - office to home\n/today - next commute today\n"
     "/pause - stop briefings\n/resume - restart briefings\n"
+    "/holidays - upcoming dates and briefing preferences\n"
     "Add a future time today, e.g. /home 18:00. Route checks share your endpoints with Google Maps when enabled.\n"
     "/edit field - change a saved preference\n/cancel - cancel an edit\n"
     "/help - show commands"
@@ -31,6 +32,8 @@ class Reply:
     location: bool = False
     directions: str | None = None
     briefing_id: int | None = None
+    map_links: tuple[tuple[str, str], ...] = ()
+    sources: tuple[tuple[str, str], ...] = ()
 
 
 PROMPTS = {
@@ -135,6 +138,7 @@ def summary(user: Commuter, pref: Preference) -> Reply:
         f"Home and office confirmed\nLeave home {clock(pref.morning)} | Leave office {clock(pref.evening)}\n"
         f"{pref.mode} | {days}\nArrival target {clock(pref.arrival)} | Buffer {pref.buffer_minutes} min\n"
         f"{user.timezone}\n\nBriefings {'on' if pref.enabled else 'paused'}\n"
+        f"Holidays · {pref.holiday_policy} · /holidays\n"
         f"Office · {alert(pref.morning, pref.morning_lead)} ({pref.morning_lead} min before)\n"
         f"Home · {alert(pref.evening, pref.evening_lead)} ({pref.evening_lead} min before)\n\n"
         f"Use /edit followed by one of these fields\n{', '.join(PROMPTS)}"

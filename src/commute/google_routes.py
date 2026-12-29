@@ -3,7 +3,7 @@ import re
 from datetime import UTC, datetime
 
 import httpx
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, TypeAdapter
 from sqlalchemy.exc import SQLAlchemyError
 
 from commute.config import ROUTES
@@ -15,7 +15,7 @@ URL = "https://routes.googleapis.com/directions/v2:computeRoutes"
 MASK = (
     "routes.duration,routes.staticDuration,routes.distanceMeters,routes.description,"
     "routes.routeLabels,routes.warnings,routes.legs.steps.navigationInstruction.instructions,"
-    "routes.legs.steps.distanceMeters"
+    "routes.legs.steps.distanceMeters,routes.polyline.geoJsonLinestring"
 )
 
 
@@ -89,6 +89,20 @@ def seconds(value: str) -> float:
     return float(value[:-1])
 
 
+class Polyline(BaseModel):
+    geoJsonLinestring: dict[str, object] = Field(default_factory=dict)
+
+    def path(self) -> tuple[Point, ...]:
+        try:
+            raw = self.geoJsonLinestring.get("coordinates")
+            points = TypeAdapter(list[Point]).validate_python(raw)
+            if len(points) >= 2 and all(-180 <= x <= 180 and -90 <= y <= 90 for x, y in points):
+                return tuple((lat, lon) for lon, lat in points)
+        except ValueError:
+            pass
+        return ()
+
+
 class GoogleRoute(BaseModel):
     duration: str
     distanceMeters: int = Field(gt=0, strict=True)
@@ -97,6 +111,7 @@ class GoogleRoute(BaseModel):
     routeLabels: tuple[str, ...] = ()
     warnings: tuple[str, ...] = ()
     legs: list[Leg] = Field(default_factory=list)
+    polyline: Polyline = Field(default_factory=Polyline)
 
     def normalize(self) -> Route:
         duration = seconds(self.duration)
@@ -106,11 +121,12 @@ class GoogleRoute(BaseModel):
             duration,
             self.distanceMeters,
             seconds(self.staticDuration) if self.staticDuration else None,
-            self.description,
+            re.sub(r" (?:আৰু|और|మరియు) ", " and ", self.description),
             self.routeLabels,
             self.warnings,
             *cues(self.legs),
             steps=route_steps(self.legs),
+            path=self.polyline.path(),
         )
 
 
@@ -140,6 +156,7 @@ class GoogleRoutes:
             "languageCode": "en",
             "routingPreference": "TRAFFIC_AWARE",
             "computeAlternativeRoutes": True,
+            "polylineEncoding": "GEO_JSON_LINESTRING",
         }
         if trip.departure is not None:
             if trip.departure.utcoffset() is None or trip.departure <= datetime.now(UTC):

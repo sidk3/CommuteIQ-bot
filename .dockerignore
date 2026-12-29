@@ -6,6 +6,7 @@
 !src/
 !src/commute/
 !src/commute/*.py
+!src/commute/*.json
 !scripts/
 !scripts/bot.py
 !scripts/routes.py

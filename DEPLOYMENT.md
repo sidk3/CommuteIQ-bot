@@ -1,6 +1,6 @@
 # Local operation and optional host
 
-Use the [Windows instructions](README.md) by default. The native instance on 55432 is independent of the existing Windows service on 5432. The launchers use a selector event loop for async psycopg on Windows. Install requirements.lock and apply migration 0006 before running the updated worker.
+Use the [Windows instructions](README.md) by default. The native instance on 55432 is independent of the existing Windows service on 5432. The launchers use a selector event loop for async psycopg on Windows. Install requirements.lock and apply migration 0007 before running the updated worker. Keep polling disabled for any token served by a webhook.
 
 ## Free hosting
 
